@@ -1,0 +1,16 @@
+workflows:
+  android-debug:
+    name: Android Debug App Bundle
+    instance_type: mac_mini_m2
+    environment:
+      flutter: 3.29.3
+      java: 21
+    scripts:
+      - name: Build Android debug bundle
+        script: |
+          set -e
+          flutter config --jdk-dir="$JAVA_HOME"
+          "$JAVA_HOME/bin/java" --enable-native-access=ALL-UNNAMED -version
+          flutter build appbundle --debug
+    artifacts:
+      - build/app/outputs/bundle/debug/app-debug.aab
