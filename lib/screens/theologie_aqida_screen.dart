@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'teacher_introduction_card.dart';
+
 // Exemple de MediaPlayerScreen à adapter selon ton besoin
 class MediaPlayerScreen extends StatelessWidget {
   final String title;
@@ -56,9 +58,10 @@ class TheologieAqidaScreen extends StatelessWidget {
         backgroundColor: Colors.teal,
       ),
       body: ListView.builder(
-        itemCount: episodes.length,
+        itemCount: episodes.length + 1,
         itemBuilder: (context, index) {
-          final episode = episodes[index];
+          if (index == 0) return const TeacherIntroductionCard();
+          final episode = episodes[index - 1];
           return Card(
             margin: const EdgeInsets.all(8),
             child: ListTile(

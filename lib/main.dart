@@ -26,25 +26,31 @@ const sakinaMint = Color(0xFFE6F4F1); // Fond clair pastel vert
 // Bordures subtiles
 const sakinaOutline = Color(0xFFB7CFCB); // Gris-vert doux
 
-ThemeData sakinaLightTheme() {
-  final colorScheme = ColorScheme.fromSeed(
-    seedColor: sakinaGreen,
-    brightness: Brightness.light,
-  );
-  return ThemeData(
-    useMaterial3: true,
-    colorScheme: colorScheme,
-  );
-}
+ThemeData sakinaLightTheme() => _sakinaTheme(Brightness.light);
+ThemeData sakinaDarkTheme() => _sakinaTheme(Brightness.dark);
 
-ThemeData sakinaDarkTheme() {
-  final colorScheme = ColorScheme.fromSeed(
-    seedColor: sakinaGreen,
-    brightness: Brightness.dark,
+ThemeData _sakinaTheme(Brightness brightness) {
+  final colors = ColorScheme.fromSeed(
+    seedColor: sakinaGreenLight,
+    brightness: brightness,
   );
   return ThemeData(
     useMaterial3: true,
-    colorScheme: colorScheme,
+    colorScheme: colors,
+    appBarTheme: const AppBarTheme(
+      backgroundColor: sakinaGreen,
+      foregroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: colors.surfaceContainerLow,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: colors.outline),
+      ),
+    ),
   );
 }
 
@@ -110,8 +116,8 @@ class SakinaRootTabs extends StatelessWidget {
       labelColor: Colors.white,
       unselectedLabelColor: Colors.white70,
       tabs: const [
-        Tab(text: 'Présentation'),
-        Tab(text: 'Accueil'),
+        Tab(text: 'Présentation', icon: Icon(Icons.info_outline)),
+        Tab(text: 'Accueil', icon: Icon(Icons.school_outlined)),
         Tab(icon: Icon(Icons.admin_panel_settings_outlined), text: 'Admin'),
       ],
     );

@@ -1,14 +1,27 @@
-
 import 'package:flutter/material.dart';
+
+import 'teacher_introduction_card.dart';
 import 'package:video_player/video_player.dart';
 
 class SirahNabawiyyahScreen extends StatelessWidget {
   const SirahNabawiyyahScreen({super.key});
 
   final List<Map<String, String>> episodes = const [
-    {'title': 'Épisode 1 : La naissance du Prophète', 'type': 'video', 'url': 'https://example.com/naissance.mp4'},
-    {'title': 'Épisode 2 : La révélation', 'type': 'audio', 'url': 'https://example.com/revelation.mp3'},
-    {'title': 'Épisode 3 : L’Hégire', 'type': 'video', 'url': 'https://example.com/hegire.mp4'},
+    {
+      'title': 'Épisode 1 : La naissance du Prophète',
+      'type': 'video',
+      'url': 'https://example.com/naissance.mp4'
+    },
+    {
+      'title': 'Épisode 2 : La révélation',
+      'type': 'audio',
+      'url': 'https://example.com/revelation.mp3'
+    },
+    {
+      'title': 'Épisode 3 : L’Hégire',
+      'type': 'video',
+      'url': 'https://example.com/hegire.mp4'
+    },
   ];
 
   @override
@@ -19,18 +32,21 @@ class SirahNabawiyyahScreen extends StatelessWidget {
         backgroundColor: Colors.teal,
       ),
       body: ListView.builder(
-        itemCount: episodes.length,
+        itemCount: episodes.length + 1,
         itemBuilder: (context, index) {
-          final episode = episodes[index];
+          if (index == 0) return const TeacherIntroductionCard();
+          final episode = episodes[index - 1];
           return Card(
             margin: const EdgeInsets.all(8),
             child: ListTile(
               leading: Icon(
-                episode['type'] == 'video' ? Icons.play_circle_fill : Icons.audiotrack,
+                episode['type'] == 'video'
+                    ? Icons.play_circle_fill
+                    : Icons.audiotrack,
                 color: Colors.teal,
               ),
               title: Text(episode['title']!),
-                subtitle: Text("Type : ${episode['type']}"),
+              subtitle: Text("Type : ${episode['type']}"),
               trailing: const Icon(Icons.arrow_forward_ios),
               onTap: () {
                 Navigator.push(
@@ -95,58 +111,59 @@ class _MediaPlayerScreenState extends State<MediaPlayerScreen> {
       ),
       body: widget.isVideo
           ? FutureBuilder(
-        future: _initializeVideoPlayerFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.done) {
-            return Center(
-              child: AspectRatio(
-                aspectRatio: _controller.value.aspectRatio,
-                child: Stack(
-                  alignment: Alignment.bottomCenter,
-                  children: <Widget>[
-                    VideoPlayer(_controller),
-                    VideoProgressIndicator(_controller, allowScrubbing: true),
-                  ],
-                ),
-              ),
-            );
-          } else {
-            return const Center(child: CircularProgressIndicator());
-          }
-        },
-      )
-          : Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.audiotrack, size: 100, color: Colors.teal),
-            const SizedBox(height: 16),
-            Text('Lecture audio : {widget.title}'),
-            const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: () {
-                // À compléter avec un package audio comme just_audio
+              future: _initializeVideoPlayerFuture,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.done) {
+                  return Center(
+                    child: AspectRatio(
+                      aspectRatio: _controller.value.aspectRatio,
+                      child: Stack(
+                        alignment: Alignment.bottomCenter,
+                        children: <Widget>[
+                          VideoPlayer(_controller),
+                          VideoProgressIndicator(_controller,
+                              allowScrubbing: true),
+                        ],
+                      ),
+                    ),
+                  );
+                } else {
+                  return const Center(child: CircularProgressIndicator());
+                }
               },
-              child: const Text('Lire l\'audio'),
+            )
+          : Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.audiotrack, size: 100, color: Colors.teal),
+                  const SizedBox(height: 16),
+                  Text('Lecture audio : {widget.title}'),
+                  const SizedBox(height: 16),
+                  ElevatedButton(
+                    onPressed: () {
+                      // À compléter avec un package audio comme just_audio
+                    },
+                    child: const Text('Lire l\'audio'),
+                  ),
+                ],
+              ),
             ),
-          ],
-        ),
-      ),
       floatingActionButton: widget.isVideo
           ? FloatingActionButton(
-        onPressed: () {
-          setState(() {
-            if (_controller.value.isPlaying) {
-              _controller.pause();
-            } else {
-              _controller.play();
-            }
-          });
-        },
-        child: Icon(
-          _controller.value.isPlaying ? Icons.pause : Icons.play_arrow,
-        ),
-      )
+              onPressed: () {
+                setState(() {
+                  if (_controller.value.isPlaying) {
+                    _controller.pause();
+                  } else {
+                    _controller.play();
+                  }
+                });
+              },
+              child: Icon(
+                _controller.value.isPlaying ? Icons.pause : Icons.play_arrow,
+              ),
+            )
           : null,
     );
   }

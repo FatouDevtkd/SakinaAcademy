@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:sakina_ac/admin_access.dart';
 import 'package:sakina_ac/screens/admin_screen.dart' show AdminDashboard;
 import 'package:sakina_ac/screens/course_admin_screen.dart';
+import 'package:sakina_ac/screens/classroom_card.dart';
 
 // Présentation
 import 'package:sakina_ac/screens/sakina_presentation_screen.dart';
@@ -34,7 +35,7 @@ class SakinaLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Image.asset(
-      'assets/images/logo_sakina.png',
+      'assets/images/logo.jpg',
       width: size,
       height: size,
       fit: BoxFit.contain,
@@ -53,7 +54,13 @@ PreferredSizeWidget buildSakinaAppBar(String title,
       children: [
         const SakinaLogo(size: 28),
         const SizedBox(width: 10),
-        Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+        Flexible(
+          child: Text(
+            title,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
+        ),
       ],
     ),
     actions: actions,
@@ -110,7 +117,8 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final primary = sakinaGreen;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
 
     return Scaffold(
       appBar: buildSakinaAppBar(
@@ -153,83 +161,62 @@ class HomeScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          const SizedBox(height: 16),
-          const SakinaLogo(size: 88),
-          const SizedBox(height: 8),
-          const Text(
-            'Sakina Academy',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: sakinaGreen,
-            ),
-          ),
-          const SizedBox(height: 8),
-
-          // Bandeau d’accueil doux
-          Container(
-            width: double.infinity,
-            margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: sakinaMint,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: sakinaOutline),
-            ),
-            child: Row(
-              children: const [
-                Icon(Icons.menu_book_outlined, color: sakinaGreen),
-                SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Bienvenue 👋  Explore les matières de la Sakina Academy',
-                    style: TextStyle(fontWeight: FontWeight.w600),
-                  ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+            children: [
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: colors.primaryContainer,
+                  borderRadius: BorderRadius.circular(24),
                 ),
-              ],
-            ),
-          ),
-
-          // Bloc Admin (affiché uniquement si l’utilisatrice admin est connectée)
-          const _AdminCard(),
-
-          const SizedBox(height: 8),
-
-          // Liste des matières
-          Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.all(8.0),
-              itemCount: subjects.length + 1,
-              itemBuilder: (context, index) {
-                if (index == subjects.length) {
-                  return const PublishedCoursesSection();
-                }
-                final subject = subjects[index];
+                child: Row(
+                  children: [
+                    Icon(Icons.menu_book_outlined,
+                        color: colors.onPrimaryContainer, size: 32),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Text(
+                        'Explore les matières de la Sakina Academy',
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          color: colors.onPrimaryContainer,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              const _AdminCard(),
+              const ClassroomCard(),
+              ...subjects.map((subject) {
                 return Card(
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
-                    side: const BorderSide(color: sakinaOutline),
+                    side: BorderSide(color: colors.outlineVariant),
                   ),
-                  elevation: 1.5,
-                  shadowColor: primary.withValues(alpha: 0.10),
+                  elevation: 0,
+                  color: colors.surfaceContainerLow,
                   child: ListTile(
                     leading: Container(
                       decoration: BoxDecoration(
-                        color: sakinaMint,
+                        color: colors.secondaryContainer,
                         borderRadius: BorderRadius.circular(10),
                       ),
                       padding: const EdgeInsets.all(8),
-                      child:
-                          const Icon(Icons.school_outlined, color: sakinaGreen),
+                      child: Icon(Icons.school_outlined,
+                          color: colors.onSecondaryContainer),
                     ),
                     title: Text(
                       subject.title,
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
-                    trailing: const Icon(Icons.arrow_forward_ios_rounded,
-                        size: 16, color: sakinaGreen),
+                    trailing: Icon(Icons.chevron_right,
+                        color: colors.onSurfaceVariant),
                     onTap: () {
                       Navigator.push(
                         context,
@@ -238,11 +225,11 @@ class HomeScreen extends StatelessWidget {
                     },
                   ),
                 );
-              },
-            ),
+              }),
+              const PublishedCoursesSection(),
+            ],
           ),
-          const SizedBox(height: 8),
-        ],
+        ),
       ),
     );
   }

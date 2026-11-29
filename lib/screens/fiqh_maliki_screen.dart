@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import 'teacher_introduction_card.dart';
 import 'package:sakina_ac/screens/video_player.dart';
 
 class FiqhMalikiScreen extends StatelessWidget {
@@ -30,14 +32,17 @@ class FiqhMalikiScreen extends StatelessWidget {
         backgroundColor: Colors.teal,
       ),
       body: ListView.builder(
-        itemCount: episodes.length,
+        itemCount: episodes.length + 1,
         itemBuilder: (context, index) {
-          final episode = episodes[index];
+          if (index == 0) return const TeacherIntroductionCard();
+          final episode = episodes[index - 1];
           return Card(
             margin: const EdgeInsets.all(8),
             child: ListTile(
               leading: Icon(
-                episode['type'] == 'video' ? Icons.play_circle_fill : Icons.audiotrack,
+                episode['type'] == 'video'
+                    ? Icons.play_circle_fill
+                    : Icons.audiotrack,
                 color: Colors.teal,
               ),
               title: Text(episode['title']!),

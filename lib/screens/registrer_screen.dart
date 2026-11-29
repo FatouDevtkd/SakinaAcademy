@@ -40,7 +40,13 @@ PreferredSizeWidget buildSakinaAppBar(String title, {List<Widget>? actions}) {
       children: [
         const SakinaLogo(size: 28),
         const SizedBox(width: 10),
-        Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+        Flexible(
+          child: Text(
+            title,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
+        ),
       ],
     ),
     actions: actions,
@@ -381,6 +387,7 @@ class _AuthScreenState extends State<AuthScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final title = _isLogin ? 'Connexion - Sakina Academy' : 'Créer un compte';
 
     return Scaffold(
@@ -388,11 +395,11 @@ class _AuthScreenState extends State<AuthScreen> {
       body: Stack(
         children: [
           Container(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment(0, -1.1),
                 end: Alignment(0, 0.1),
-                colors: [sakinaMint, Colors.transparent],
+                colors: [colors.primaryContainer, colors.surface],
                 stops: [0.0, 1.0],
               ),
             ),
@@ -406,9 +413,9 @@ class _AuthScreenState extends State<AuthScreen> {
                   key: _formKey,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: theme.cardColor,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: sakinaOutline),
+                      color: colors.surface,
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: colors.outlineVariant),
                       boxShadow: [
                         BoxShadow(
                           color: sakinaGreen.withValues(alpha: 0.08),
@@ -431,7 +438,7 @@ class _AuthScreenState extends State<AuthScreen> {
                             'Sakina Academy',
                             style: theme.textTheme.titleLarge?.copyWith(
                               fontWeight: FontWeight.w800,
-                              color: sakinaGreenDark,
+                              color: colors.onSurface,
                             ),
                           ),
                           const SizedBox(height: 20),
@@ -473,9 +480,8 @@ class _AuthScreenState extends State<AuthScreen> {
                               onSelectionChanged: _loading || _codeSent
                                   ? null
                                   : (selection) => setState(
-                                        () =>
-                                            _registerWithPhone =
-                                                selection.first,
+                                        () => _registerWithPhone =
+                                            selection.first,
                                       ),
                             ),
                           if (!_isLogin) const SizedBox(height: 16),
@@ -512,8 +518,6 @@ class _AuthScreenState extends State<AuthScreen> {
                               decoration: const InputDecoration(
                                 labelText: 'Adresse e-mail',
                                 prefixIcon: Icon(Icons.email_outlined),
-                                filled: true,
-                                fillColor: Colors.white,
                               ),
                               validator: _validateEmail,
                               textInputAction: TextInputAction.next,
@@ -527,8 +531,6 @@ class _AuthScreenState extends State<AuthScreen> {
                               decoration: InputDecoration(
                                 labelText: 'Mot de passe',
                                 prefixIcon: const Icon(Icons.lock_outline),
-                                filled: true,
-                                fillColor: Colors.white,
                                 suffixIcon: IconButton(
                                   tooltip:
                                       _obscurePassword ? 'Afficher' : 'Masquer',
@@ -567,8 +569,6 @@ class _AuthScreenState extends State<AuthScreen> {
                                 decoration: InputDecoration(
                                   labelText: 'Confirmer le mot de passe',
                                   prefixIcon: const Icon(Icons.lock_outline),
-                                  filled: true,
-                                  fillColor: Colors.white,
                                   suffixIcon: IconButton(
                                     tooltip: _obscureConfirmation
                                         ? 'Afficher'
@@ -612,8 +612,6 @@ class _AuthScreenState extends State<AuthScreen> {
                                   hintText:
                                       'Choisissez le pays et saisissez le numéro',
                                   prefixIcon: Icon(Icons.phone_outlined),
-                                  filled: true,
-                                  fillColor: Colors.white,
                                 ),
                                 validator: _validatePhone,
                                 onChanged: (phone) {
@@ -655,33 +653,34 @@ class _AuthScreenState extends State<AuthScreen> {
                               ),
                             ] else if (_isLogin && _usePhone ||
                                 !_isLogin && _registerWithPhone)
-                              const Padding(
-                                padding: EdgeInsets.only(top: 8),
+                              Padding(
+                                padding: const EdgeInsets.only(top: 8),
                                 child: Text(
                                   'Choisissez votre pays pour ajouter son indicatif. À l’inscription, le téléphone et l’e-mail seront associés au même compte.',
                                   textAlign: TextAlign.center,
-                                  style: TextStyle(color: Colors.black54),
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: colors.onSurfaceVariant,
+                                  ),
                                 ),
                               ),
                           ],
                           const SizedBox(height: 20),
                           SizedBox(
                             width: double.infinity,
-                            child: ElevatedButton.icon(
+                            child: FilledButton.icon(
                               onPressed: _loading ? null : _submit,
                               icon: _loading
-                                  ? const SizedBox(
+                                  ? SizedBox(
                                       width: 18,
                                       height: 18,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
-                                        color: Colors.white,
+                                        color: colors.onPrimary,
                                       ),
                                     )
                                   : Icon(
                                       _isLogin && _usePhone ||
-                                              !_isLogin &&
-                                                  _registerWithPhone
+                                              !_isLogin && _registerWithPhone
                                           ? (_codeSent
                                               ? Icons.verified_user_outlined
                                               : Icons.sms_outlined)
@@ -693,8 +692,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                 _loading
                                     ? 'Veuillez patienter…'
                                     : (_isLogin && _usePhone ||
-                                            !_isLogin &&
-                                                _registerWithPhone)
+                                            !_isLogin && _registerWithPhone)
                                         ? (_codeSent
                                             ? (_isLogin
                                                 ? 'Vérifier le code'
@@ -706,9 +704,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                             ? 'Se connecter'
                                             : 'S’inscrire'),
                               ),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: sakinaGreen,
-                                foregroundColor: Colors.white,
+                              style: FilledButton.styleFrom(
                                 padding:
                                     const EdgeInsets.symmetric(vertical: 14),
                                 shape: RoundedRectangleBorder(
