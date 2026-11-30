@@ -169,6 +169,15 @@ service cloud.firestore {
         return course.title is string && course.title.size() > 0 && course.title.size() <= 160
           && course.description is string && course.description.size() <= 4000
           && course.published is bool
+          && (
+            (!('tafsirSurah' in course) && !('tafsirPosition' in course))
+            || (course.get('tafsirSurah', 0) is int
+              && course.get('tafsirSurah', 0) >= 1
+              && course.get('tafsirSurah', 0) <= 114
+              && course.get('tafsirPosition', 0) is int
+              && course.get('tafsirPosition', 0) >= 1
+              && course.get('tafsirPosition', 0) <= 9999)
+          )
           && course.get('body', '') is string && course.get('body', '').size() <= 40000
           && course.storagePath is string && course.downloadUrl is string
           && (
@@ -189,7 +198,7 @@ service cloud.firestore {
       allow update: if isAdmin() && validCourse()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'title', 'description', 'published', 'updatedAt', 'type', 'body',
-          'storagePath', 'downloadUrl', 'contentRevision'
+          'storagePath', 'downloadUrl', 'contentRevision', 'tafsirSurah', 'tafsirPosition'
         ]);
       allow delete: if isAdmin();
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'episode_course_screen.dart';
+import 'prophets_podcast_screen.dart';
 import 'teacher_introduction_card.dart';
 
 class HistoireProphetesScreen extends StatelessWidget {
@@ -30,7 +31,25 @@ class HistoireProphetesScreen extends StatelessWidget {
       title: 'Histoire des prophètes (Qasas Al-Anbiya)',
       courseId: 'histoires_prophetes',
       episodes: episodes,
-      introduction: const TeacherIntroductionCard(),
+      introduction: Column(
+        children: [
+          const TeacherIntroductionCard(),
+          Card(
+            margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            child: ListTile(
+              leading: const Icon(Icons.podcasts),
+              title: const Text('Podcast'),
+              subtitle: const Text('Une introduction et 24 histoires'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.push<void>(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => const ProphetsPodcastScreen()),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

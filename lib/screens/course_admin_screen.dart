@@ -552,7 +552,9 @@ class PublishedCoursesSection extends StatelessWidget {
             ),
           );
         }
-        if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+        final courses = snapshot.data?.docs
+            .where((course) => course.data()['tafsirSurah'] == null);
+        if (courses == null || courses.isEmpty) {
           return const SizedBox.shrink();
         }
         return Column(
@@ -567,7 +569,7 @@ class PublishedCoursesSection extends StatelessWidget {
                 ),
               ),
             ),
-            for (final course in snapshot.data!.docs)
+            for (final course in courses)
               Card(
                 child: ListTile(
                   leading: Icon(_courseIcon(course.data()['type'])),
@@ -597,6 +599,10 @@ class PublishedCourseScreen extends StatefulWidget {
 
   const PublishedCourseScreen({super.key, required this.course});
 
+  static String tafsirProgressKey(
+          String user, String courseId, Object? revision) =>
+      'tafsir-episode-completed.$user.$courseId.${revision ?? ''}';
+
   @override
   State<PublishedCourseScreen> createState() => _PublishedCourseScreenState();
 }
@@ -604,15 +610,16 @@ class PublishedCourseScreen extends StatefulWidget {
 class _PublishedCourseScreenState extends State<PublishedCourseScreen> {
   final _preferences = SharedPreferencesAsync();
   late final String _key;
+  late final String _userId;
   late Future<bool?> _reading;
   bool _openedPdf = false;
 
   @override
   void initState() {
     super.initState();
-    final user = FirebaseAuth.instance.currentUser?.uid ?? 'guest';
+    _userId = FirebaseAuth.instance.currentUser?.uid ?? 'guest';
     final revision = widget.course.data()['contentRevision'] as String?;
-    final baseKey = 'published-course-reading.$user.${widget.course.id}';
+    final baseKey = 'published-course-reading.$_userId.${widget.course.id}';
     _key = revision == null ? baseKey : '$baseKey.$revision';
     _reading = _preferences.getBool(_key);
   }
@@ -660,6 +667,37 @@ class _PublishedCourseScreenState extends State<PublishedCourseScreen> {
       }
     } else if (mounted) {
       setState(() => _openedPdf = true);
+    }
+  }
+
+  Future<void> _openQuiz(
+      QueryDocumentSnapshot<Map<String, dynamic>> quiz) async {
+    final completed = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => QuizScreen(
+          title: quiz.data()['title'] as String? ?? 'Quiz',
+          questions: (quiz.data()['questions'] as List? ?? [])
+              .whereType<Map<String, dynamic>>()
+              .toList(),
+        ),
+      ),
+    );
+    final data = widget.course.data();
+    if (completed != true || data['tafsirSurah'] == null || !mounted) return;
+    try {
+      await _preferences.setBool(
+        PublishedCourseScreen.tafsirProgressKey(
+            _userId, widget.course.id, data['contentRevision']),
+        true,
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+              content: Text('Impossible d’enregistrer la validation du quiz.')),
+        );
+      }
     }
   }
 
@@ -751,20 +789,7 @@ class _PublishedCourseScreenState extends State<PublishedCourseScreen> {
                                   'Questionnaire'),
                               trailing:
                                   const Icon(Icons.arrow_forward_ios, size: 16),
-                              onTap: () => Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => QuizScreen(
-                                    title: quiz.data()['title'] as String? ??
-                                        'Quiz',
-                                    questions:
-                                        (quiz.data()['questions'] as List? ??
-                                                [])
-                                            .whereType<Map<String, dynamic>>()
-                                            .toList(),
-                                  ),
-                                ),
-                              ),
+                              onTap: () => _openQuiz(quiz),
                             ),
                           ),
                       ],

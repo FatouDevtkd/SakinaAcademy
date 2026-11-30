@@ -15,10 +15,10 @@ import 'package:sakina_ac/screens/theologie_aqida_screen.dart';
 import 'package:sakina_ac/screens/histoires_prophetes_screen.dart';
 import 'package:sakina_ac/screens/sirah_nabawiyyah_screen.dart';
 import 'package:sakina_ac/screens/tafsir_screen.dart';
+import 'package:sakina_ac/screens/quran_listening_screen.dart';
 import 'package:sakina_ac/screens/fiqh_maliki_screen.dart';
 import 'package:sakina_ac/screens/ulum_hadith_screen.dart';
 import 'package:sakina_ac/screens/langue_arabe_screen.dart';
-import 'package:sakina_ac/screens/al_akhdari_screen.dart';
 
 /// ------------------------------------------------------------
 ///                       PALETTE SAKINA
@@ -102,8 +102,15 @@ class HomeScreen extends StatelessWidget {
         title: 'Biographie du Prophète ﷺ (Sîrah Nabawiyyah)',
         builder: (_) => const SirahNabawiyyahScreen()),
     SubjectItem(
-        title: 'Coran et Exégèse (Tafsir)',
+        title: TafsirScreen.tafsirTitle,
         builder: (_) => const TafsirScreen()),
+    SubjectItem(
+        title: TafsirScreen.sakinaBayanTitle,
+        builder: (_) =>
+            const TafsirScreen(title: TafsirScreen.sakinaBayanTitle)),
+    SubjectItem(
+        title: QuranListeningScreen.title,
+        builder: (_) => const QuranListeningScreen()),
     SubjectItem(
         title: 'Jurisprudence Malikite (Fiqh Maliki)',
         builder: (_) => const FiqhMalikiScreen()),
@@ -113,7 +120,6 @@ class HomeScreen extends StatelessWidget {
     SubjectItem(
         title: 'Langue Arabe (pour débutants)',
         builder: (_) => const LangueArabeScreen()),
-    SubjectItem(title: 'Al Akhdari', builder: (_) => const AlAkhdariScreen()),
   ];
 
   @override

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 
 import '../admin_access.dart';
+import 'tafsir_surahs.dart';
 
 enum _Source { keep, text, link, upload }
 
@@ -38,6 +39,10 @@ class CourseEditorScreen extends StatefulWidget {
 class _CourseEditorScreenState extends State<CourseEditorScreen> {
   static const _maxUploadBytes = 100 * 1024 * 1024;
   final _form = GlobalKey<FormState>();
+  late int _surah = _original?['tafsirSurah'] as int? ?? 0;
+  late final _episodePosition = TextEditingController(
+    text: (_original?['tafsirPosition'] as int?)?.toString() ?? '',
+  );
   late final _original = widget.course?.data();
   late final _title =
       TextEditingController(text: _original?['title'] as String?);
@@ -60,6 +65,7 @@ class _CourseEditorScreenState extends State<CourseEditorScreen> {
 
   @override
   void dispose() {
+    _episodePosition.dispose();
     _title.dispose();
     _description.dispose();
     _body.dispose();
@@ -152,6 +158,13 @@ class _CourseEditorScreenState extends State<CourseEditorScreen> {
         'description': _description.text.trim(),
         'updatedAt': FieldValue.serverTimestamp(),
       };
+      if (_surah > 0) {
+        values['tafsirSurah'] = _surah;
+        values['tafsirPosition'] = int.parse(_episodePosition.text.trim());
+      } else if (original?['tafsirSurah'] != null) {
+        values['tafsirSurah'] = FieldValue.delete();
+        values['tafsirPosition'] = FieldValue.delete();
+      }
       if (_source != _Source.keep) {
         values.addAll({
           'type': _source == _Source.text ? 'text' : _type,
@@ -263,6 +276,40 @@ class _CourseEditorScreenState extends State<CourseEditorScreen> {
                 maxLength: 4000,
                 decoration: const InputDecoration(labelText: 'Description'),
               ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<int>(
+                value: _surah,
+                isExpanded: true,
+                decoration:
+                    const InputDecoration(labelText: 'Sourate du Tafsir'),
+                items: [
+                  const DropdownMenuItem(
+                      value: 0, child: Text('Aucune sourate')),
+                  for (final (index, surah) in tafsirSurahs.indexed)
+                    DropdownMenuItem(
+                      value: index + 1,
+                      child: Text('${index + 1}. ${surah.$1}'),
+                    ),
+                ],
+                onChanged:
+                    _saving ? null : (value) => setState(() => _surah = value!),
+              ),
+              if (_surah > 0) ...[
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _episodePosition,
+                  enabled: !_saving,
+                  keyboardType: TextInputType.number,
+                  decoration:
+                      const InputDecoration(labelText: 'Numéro de l’épisode'),
+                  validator: (value) {
+                    final position = int.tryParse(value?.trim() ?? '');
+                    return position == null || position < 1 || position > 9999
+                        ? 'Saisissez un numéro entre 1 et 9999.'
+                        : null;
+                  },
+                ),
+              ],
               const SizedBox(height: 12),
               DropdownButtonFormField<_Source>(
                 value: _source,
