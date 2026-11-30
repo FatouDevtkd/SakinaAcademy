@@ -2,7 +2,7 @@ name: sakina_ac
 description: "Sakina Academy"
 publish_to: 'none'
 
-version: 1.0.0+36
+version: 1.0.0+38
 
 environment:
   sdk: '>=3.0.0 <4.0.0'

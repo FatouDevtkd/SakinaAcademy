@@ -48,6 +48,7 @@ void main() {
       (tester) async {
     await tester.pumpWidget(const MaterialApp(home: FiqhMalikiScreen()));
     await tester.pumpAndSettle();
+    expect(find.textContaining(RegExp(r'^Épisode')), findsNothing);
     await tester.tap(find.text('Al Akhdari'));
     await tester.pumpAndSettle();
 

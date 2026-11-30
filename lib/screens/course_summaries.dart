@@ -37,13 +37,6 @@ Al-Fatiha ouvre le Coran. Elle contient une louange à Allah et une demande de g
 
 Pour réviser, expliquez le rôle du tafsir, puis retrouvez dans Al-Fatiha la demande de guidée et dans Al-Baqara le récit qui donne son nom à la sourate.
 ''',
-  'fiqh_maliki': '''
-Le fiqh étudie les règles relatives aux actes du croyant. L’école malikite s’appuie notamment sur le Coran et la Sunna. Elle accorde une place particulière à la pratique transmise des gens de Médine.
-
-La purification rituelle, ou tahara, fait partie de la préparation à la prière. On vérifie aussi que le temps de la prière est entré et que l’on s’oriente vers la qibla lorsque cela est possible. Chaque prière obligatoire a un nombre d’unités déterminé. Celle du fajr en compte deux.
-
-Pour réviser, citez les sources étudiées et décrivez les vérifications à faire avant de commencer la prière.
-''',
   'ulum_hadith': '''
 Un hadith peut rapporter une parole, un acte ou une approbation du Prophète. Le texte transmis s’appelle le matn. La chaîne qui identifie les personnes l’ayant transmis s’appelle l’isnad.
 

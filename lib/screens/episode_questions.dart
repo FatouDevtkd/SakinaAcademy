@@ -221,26 +221,6 @@ const _questions = <String, List<EpisodeQuestion>>{
       'La lumière'
     ),
   ],
-  'fiqh_maliki': [
-    (
-      'Quelle pratique est particulièrement associée à l’école malikite ?',
-      'La pratique des gens de Médine',
-      'La mesure des vers poétiques',
-      'La classification des styles calligraphiques'
-    ),
-    (
-      'Quel terme désigne la purification en jurisprudence ?',
-      'Tahara',
-      'Zakat',
-      'Siyam'
-    ),
-    (
-      'Combien d’unités compte la prière obligatoire du fajr ?',
-      'Deux',
-      'Trois',
-      'Quatre'
-    ),
-  ],
   'ulum_hadith': [
     (
       'Que peut rapporter un hadith ?',
