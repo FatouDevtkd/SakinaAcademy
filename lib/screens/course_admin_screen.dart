@@ -1,48 +1,20 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
-import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
-import 'package:sakina_ac/admin_access.dart';
 import 'package:sakina_ac/screens/media_player_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:uuid/uuid.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'course_editor_screen.dart';
 import 'quiz_screen.dart';
 
-const _mediaTypes = <String, List<String>>{
-  'video': ['mp4', 'mov', 'm4v', 'webm'],
-  'audio': ['mp3', 'm4a', 'aac', 'wav', 'ogg'],
-  'pdf': ['pdf'],
-};
-const _maxUploadBytes = 100 * 1024 * 1024;
-
-String _contentTypeFor(String extension) {
-  switch (extension) {
-    case 'mp4':
-    case 'm4v':
-      return 'video/mp4';
-    case 'mov':
-      return 'video/quicktime';
-    case 'webm':
-      return 'video/webm';
-    case 'mp3':
-      return 'audio/mpeg';
-    case 'm4a':
-      return 'audio/mp4';
-    case 'aac':
-      return 'audio/aac';
-    case 'wav':
-      return 'audio/wav';
-    case 'ogg':
-      return 'audio/ogg';
-    case 'pdf':
-      return 'application/pdf';
-    default:
-      throw ArgumentError.value(extension, 'extension', 'Unsupported file');
-  }
-}
+IconData _courseIcon(Object? type) => switch (type) {
+      'video' => Icons.video_library_outlined,
+      'audio' => Icons.audiotrack,
+      'text' => Icons.article_outlined,
+      _ => Icons.picture_as_pdf_outlined,
+    };
 
 class CourseManagerScreen extends StatelessWidget {
   const CourseManagerScreen({super.key});
@@ -50,235 +22,23 @@ class CourseManagerScreen extends StatelessWidget {
   CollectionReference<Map<String, dynamic>> get _courses =>
       FirebaseFirestore.instance.collection('courses');
 
-  Future<void> _createCourse(BuildContext context) async {
-    final titleController = TextEditingController();
-    final descriptionController = TextEditingController();
-    String type = 'video';
-    XFile? selectedFile;
-    var uploading = false;
-    double? progress;
-
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => PopScope(
-          canPop: !uploading,
-          child: AlertDialog(
-            title: const Text('Ajouter un cours'),
-            content: SizedBox(
-              width: 440,
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextField(
-                      controller: titleController,
-                      decoration:
-                          const InputDecoration(labelText: 'Titre du cours'),
-                      textCapitalization: TextCapitalization.sentences,
-                    ),
-                    TextField(
-                      controller: descriptionController,
-                      decoration:
-                          const InputDecoration(labelText: 'Description'),
-                      maxLines: 3,
-                      textCapitalization: TextCapitalization.sentences,
-                    ),
-                    DropdownButtonFormField<String>(
-                      value: type,
-                      decoration: const InputDecoration(labelText: 'Format'),
-                      items: const [
-                        DropdownMenuItem(value: 'video', child: Text('Vidéo')),
-                        DropdownMenuItem(value: 'audio', child: Text('Audio')),
-                        DropdownMenuItem(value: 'pdf', child: Text('PDF')),
-                      ],
-                      onChanged: uploading
-                          ? null
-                          : (value) {
-                              if (value != null) {
-                                setDialogState(() => type = value);
-                              }
-                            },
-                    ),
-                    const SizedBox(height: 8),
-                    OutlinedButton.icon(
-                      onPressed: uploading
-                          ? null
-                          : () async {
-                              final extensions = _mediaTypes[type]!;
-                              final file = await openFile(
-                                acceptedTypeGroups: [
-                                  XTypeGroup(
-                                    label: type,
-                                    extensions: extensions,
-                                  ),
-                                ],
-                              );
-                              if (file != null) {
-                                setDialogState(() => selectedFile = file);
-                              }
-                            },
-                      icon: const Icon(Icons.attach_file),
-                      label: Text(selectedFile?.name ?? 'Choisir un fichier'),
-                    ),
-                    if (progress != null) ...[
-                      const SizedBox(height: 12),
-                      LinearProgressIndicator(value: progress),
-                      const SizedBox(height: 4),
-                      Text('${(progress! * 100).round()} % envoyé'),
-                    ],
-                    const Padding(
-                      padding: EdgeInsets.only(top: 8),
-                      child: Text(
-                        'Formats vidéo : MP4, MOV, M4V, WebM. Audio : MP3, M4A, AAC, WAV, OGG. PDF accepté. Taille maximale : 100 Mo.',
-                        style: TextStyle(fontSize: 12),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed:
-                    uploading ? null : () => Navigator.pop(dialogContext),
-                child: const Text('Annuler'),
-              ),
-              FilledButton(
-                onPressed: uploading
-                    ? null
-                    : () async {
-                        final title = titleController.text.trim();
-                        if (title.isEmpty || selectedFile == null) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                  'Saisissez un titre et choisissez un fichier.'),
-                            ),
-                          );
-                          return;
-                        }
-
-                        final user = FirebaseAuth.instance.currentUser;
-                        if (!isSakinaAdmin(user)) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                  'Accès réservé aux administratrices vérifiées.'),
-                            ),
-                          );
-                          return;
-                        }
-
-                        final fileExtension =
-                            selectedFile!.name.split('.').last.toLowerCase();
-                        if (!(_mediaTypes[type]?.contains(fileExtension) ??
-                            false)) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                  'L’extension du fichier ne correspond pas au format choisi.'),
-                            ),
-                          );
-                          return;
-                        }
-
-                        final bytes = await selectedFile!.readAsBytes();
-                        if (!context.mounted) return;
-                        if (bytes.length > _maxUploadBytes) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                  'Le fichier dépasse la limite de 100 Mo.'),
-                            ),
-                          );
-                          return;
-                        }
-
-                        setDialogState(() {
-                          uploading = true;
-                          progress = 0;
-                        });
-                        final course = _courses.doc();
-                        final storagePath =
-                            'courses/${course.id}/${const Uuid().v4()}.$fileExtension';
-                        final fileRef =
-                            FirebaseStorage.instance.ref(storagePath);
-                        try {
-                          final uploadTask = fileRef.putData(
-                            bytes,
-                            SettableMetadata(
-                              contentType: _contentTypeFor(fileExtension),
-                            ),
-                          );
-                          await for (final snapshot
-                              in uploadTask.snapshotEvents) {
-                            if (dialogContext.mounted &&
-                                snapshot.totalBytes > 0) {
-                              setDialogState(
-                                () => progress = snapshot.bytesTransferred /
-                                    snapshot.totalBytes,
-                              );
-                            }
-                          }
-                          await uploadTask;
-                          final downloadUrl = await fileRef.getDownloadURL();
-                          await course.set({
-                            'title': title,
-                            'description': descriptionController.text.trim(),
-                            'type': type,
-                            'downloadUrl': downloadUrl,
-                            'storagePath': storagePath,
-                            'published': false,
-                            'createdBy': user!.uid,
-                            'createdAt': FieldValue.serverTimestamp(),
-                          });
-                          if (dialogContext.mounted) {
-                            Navigator.pop(dialogContext);
-                          }
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                    'Cours ajouté en brouillon. Publiez-le pour le rendre visible aux étudiantes.'),
-                              ),
-                            );
-                          }
-                        } catch (error) {
-                          try {
-                            await fileRef.delete();
-                          } on FirebaseException catch (cleanupError) {
-                            if (cleanupError.code != 'object-not-found') {
-                              debugPrint(
-                                  'Échec du nettoyage après erreur : $cleanupError');
-                            }
-                          }
-                          if (dialogContext.mounted) {
-                            setDialogState(() => uploading = false);
-                            ScaffoldMessenger.of(dialogContext).showSnackBar(
-                              SnackBar(
-                                  content:
-                                      Text('Échec du dépôt du cours : $error')),
-                            );
-                          }
-                        }
-                      },
-                child: uploading
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text('Déposer'),
-              ),
-            ],
-          ),
-        ),
-      ),
+  Future<void> _editCourse(
+    BuildContext context, {
+    QueryDocumentSnapshot<Map<String, dynamic>>? course,
+  }) async {
+    final saved = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => CourseEditorScreen(course: course)),
     );
-    titleController.dispose();
-    descriptionController.dispose();
+    if (saved == true && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(course == null
+              ? 'Brouillon créé. Publiez-le pour le rendre visible aux élèves.'
+              : 'Cours mis à jour.'),
+        ),
+      );
+    }
   }
 
   Future<void> _setPublished(
@@ -331,7 +91,7 @@ class CourseManagerScreen extends StatelessWidget {
         await quiz.reference.delete();
       }
       final path = course.data()['storagePath'] as String?;
-      if (path != null) {
+      if (path != null && path.isNotEmpty) {
         await FirebaseStorage.instance.ref(path).delete();
       }
       await course.reference.delete();
@@ -351,9 +111,9 @@ class CourseManagerScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Gérer les cours')),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _createCourse(context),
-        icon: const Icon(Icons.upload_file),
-        label: const Text('Déposer un cours'),
+        onPressed: () => _editCourse(context),
+        icon: const Icon(Icons.add),
+        label: const Text('Ajouter un cours'),
       ),
       body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
         stream: _courses.orderBy('createdAt', descending: true).snapshots(),
@@ -381,13 +141,8 @@ class CourseManagerScreen extends StatelessWidget {
               final type = data['type'] as String? ?? '';
               return Card(
                 child: ListTile(
-                  leading: Icon(
-                    type == 'video'
-                        ? Icons.video_library_outlined
-                        : type == 'audio'
-                            ? Icons.audiotrack
-                            : Icons.picture_as_pdf_outlined,
-                  ),
+                  leading: Icon(_courseIcon(type)),
+                  onTap: () => _editCourse(context, course: course),
                   title: Text(data['title'] as String? ?? 'Cours sans titre'),
                   subtitle: Text(
                     '${type.toUpperCase()} · ${published ? 'Publié' : 'Brouillon'}',
@@ -398,11 +153,17 @@ class CourseManagerScreen extends StatelessWidget {
                     onSelected: (action) {
                       if (action == 'publish') {
                         _setPublished(context, course, !published);
+                      } else if (action == 'edit') {
+                        _editCourse(context, course: course);
                       } else if (action == 'delete') {
                         _deleteCourse(context, course);
                       }
                     },
                     itemBuilder: (_) => [
+                      const PopupMenuItem(
+                        value: 'edit',
+                        child: Text('Modifier ou remplacer le contenu'),
+                      ),
                       PopupMenuItem(
                         value: 'publish',
                         child: Text(published ? 'Dépublier' : 'Publier'),
@@ -809,13 +570,7 @@ class PublishedCoursesSection extends StatelessWidget {
             for (final course in snapshot.data!.docs)
               Card(
                 child: ListTile(
-                  leading: Icon(
-                    course.data()['type'] == 'video'
-                        ? Icons.video_library_outlined
-                        : course.data()['type'] == 'audio'
-                            ? Icons.audiotrack
-                            : Icons.picture_as_pdf_outlined,
-                  ),
+                  leading: Icon(_courseIcon(course.data()['type'])),
                   title: Text(course.data()['title'] as String? ?? 'Cours'),
                   subtitle: Text(
                     course.data()['description'] as String? ?? '',
@@ -856,7 +611,9 @@ class _PublishedCourseScreenState extends State<PublishedCourseScreen> {
   void initState() {
     super.initState();
     final user = FirebaseAuth.instance.currentUser?.uid ?? 'guest';
-    _key = 'published-course-reading.$user.${widget.course.id}';
+    final revision = widget.course.data()['contentRevision'] as String?;
+    final baseKey = 'published-course-reading.$user.${widget.course.id}';
+    _key = revision == null ? baseKey : '$baseKey.$revision';
     _reading = _preferences.getBool(_key);
   }
 
@@ -933,12 +690,24 @@ class _PublishedCourseScreenState extends State<PublishedCourseScreen> {
             children: [
               Text(data['description'] as String? ?? ''),
               const SizedBox(height: 16),
-              FilledButton.icon(
-                onPressed: () => _openContent(context, readingValidated),
-                icon: const Icon(Icons.play_arrow),
-                label: Text(
-                    data['type'] == 'pdf' ? 'Ouvrir le PDF' : 'Lire le cours'),
-              ),
+              if (data['type'] == 'text') ...[
+                SelectableText(data['body'] as String? ?? ''),
+                if (!readingValidated) ...[
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: _validateReading,
+                    icon: const Icon(Icons.check),
+                    label: const Text('Valider la lecture complète'),
+                  ),
+                ],
+              ] else
+                FilledButton.icon(
+                  onPressed: () => _openContent(context, readingValidated),
+                  icon: const Icon(Icons.play_arrow),
+                  label: Text(data['type'] == 'pdf'
+                      ? 'Ouvrir le PDF'
+                      : 'Lire le cours'),
+                ),
               if (_openedPdf && !readingValidated)
                 OutlinedButton(
                   onPressed: _validateReading,

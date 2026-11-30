@@ -14,20 +14,183 @@ service cloud.firestore {
         ];
     }
 
+    function validSubjects(subjects) {
+      return subjects is list && subjects.hasOnly([
+        'theologie_aqida', 'histoires_prophetes', 'sirah_nabawiyyah', 'tafsir',
+        'fiqh_maliki', 'ulum_hadith', 'langue_arabe', 'al_akhdari'
+      ]);
+    }
+
+    function hasTeacherAccess(email, teacherId, subjectId) {
+      let access = get(/databases/$(database)/documents/teacherAccess/$(email)).data;
+      return access.teacherId == teacherId && subjectId in access.subjects;
+    }
+
+    function isAssignedTeacher(teacherId, subjectId) {
+      return signedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email is string
+        && hasTeacherAccess(request.auth.token.email.lower(), teacherId, subjectId);
+    }
+
+    match /teacherAccess/{email} {
+      allow get: if isAdmin() || (signedIn() && request.auth.token.email_verified == true
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == email);
+      allow list: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['teacherId', 'name', 'subjects'])
+        && request.resource.data.teacherId is string
+        && request.resource.data.name is string
+        && validSubjects(request.resource.data.subjects);
+    }
+
+    match /teacherDirectory/{teacherId} {
+      allow read: if signedIn();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['name', 'subjects'])
+        && request.resource.data.name is string
+        && validSubjects(request.resource.data.subjects)
+        && request.resource.data.subjects.size() > 0;
+      allow delete: if isAdmin();
+    }
+
+    match /teacherSubmissions/{submissionId} {
+      allow read: if signedIn() && (
+        resource.data.studentId == request.auth.uid
+        || isAssignedTeacher(resource.data.teacherId, resource.data.subjectId)
+      );
+      allow create: if signedIn()
+        && request.auth.token.email is string
+        && request.resource.data.keys().hasOnly([
+          'studentId', 'studentEmail', 'teacherId', 'subjectId', 'kind',
+          'lesson', 'message', 'fileName', 'fileType', 'createdAt'
+        ])
+        && request.resource.data.studentId == request.auth.uid
+        && request.resource.data.studentEmail == request.auth.token.email
+        && request.resource.data.teacherId is string
+        && request.resource.data.subjectId is string
+        && request.resource.data.subjectId in get(
+          /databases/$(database)/documents/teacherDirectory/$(request.resource.data.teacherId)
+        ).data.subjects
+        && request.resource.data.lesson is int
+        && request.resource.data.lesson >= 0
+        && request.resource.data.kind in ['exercise', 'question']
+        && request.resource.data.message is string
+        && request.resource.data.message.size() <= 4000
+        && (request.resource.data.kind == 'exercise' || request.resource.data.message.size() > 0)
+        && request.resource.data.fileName is string
+        && request.resource.data.fileName.size() <= 200
+        && request.resource.data.fileType is string
+        && (
+          (request.resource.data.fileName == ''
+            && request.resource.data.fileType == ''
+            && request.resource.data.message.size() > 0)
+          || (request.resource.data.fileName.size() > 0
+            && request.resource.data.fileType.matches('image/(jpeg|png|webp)|audio/(mpeg|mp4|aac|wav|ogg)|video/(mp4|quicktime|webm)'))
+        )
+        && request.resource.data.createdAt == request.time;
+      allow update: if isAssignedTeacher(resource.data.teacherId, resource.data.subjectId)
+        && !('reply' in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reply', 'repliedAt'])
+        && request.resource.data.reply is string
+        && request.resource.data.reply.size() > 0
+        && request.resource.data.reply.size() <= 4000
+        && request.resource.data.repliedAt == request.time;
+    }
+
+    function forumRoom(room) {
+      return room in ['general', 'theologie_aqida', 'histoires_prophetes',
+        'sirah_nabawiyyah', 'tafsir', 'fiqh_maliki', 'ulum_hadith',
+        'langue_arabe', 'al_akhdari'];
+    }
+
+    match /forum/{room}/messages/{messageId} {
+      allow read: if signedIn() && forumRoom(room);
+      allow create: if signedIn() && forumRoom(room)
+        && request.resource.data.keys().hasOnly([
+          'authorId', 'authorName', 'text', 'voiceSeconds', 'voiceChunks', 'createdAt'
+        ])
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.authorName is string
+        && request.resource.data.authorName.size() <= 80
+        && (request.resource.data.authorName == ''
+          || request.resource.data.authorName == request.auth.token.name)
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 2000
+        && request.resource.data.voiceSeconds is int
+        && request.resource.data.voiceChunks is int
+        && ((request.resource.data.voiceSeconds == 0
+            && request.resource.data.voiceChunks == 0
+            && request.resource.data.text.size() > 0)
+          || (request.resource.data.voiceSeconds >= 1
+            && request.resource.data.voiceSeconds <= 60
+            && request.resource.data.voiceChunks >= 1
+            && request.resource.data.voiceChunks <= 6
+            && request.resource.data.text == ''))
+        && request.resource.data.createdAt == request.time;
+      allow delete: if signedIn() && (resource.data.authorId == request.auth.uid || isAdmin());
+
+      match /voice/{chunkId} {
+        function messagePath() {
+          return /databases/$(database)/documents/forum/$(room)/messages/$(messageId);
+        }
+        function isExpectedChunk(count) {
+          return chunkId == '0'
+            || (chunkId == '1' && count >= 2)
+            || (chunkId == '2' && count >= 3)
+            || (chunkId == '3' && count >= 4)
+            || (chunkId == '4' && count >= 5)
+            || (chunkId == '5' && count == 6);
+        }
+        function validNewVoice() {
+          let message = getAfter(messagePath()).data;
+          return message.authorId == request.auth.uid
+            && message.createdAt == request.time
+            && message.voiceSeconds > 0
+            && isExpectedChunk(message.voiceChunks);
+        }
+        allow get: if signedIn() && forumRoom(room)
+          && get(messagePath()).data.voiceSeconds > 0;
+        allow create: if signedIn() && forumRoom(room) && validNewVoice()
+          && request.resource.data.keys().hasOnly(['bytes'])
+          && request.resource.data.bytes is bytes
+          && request.resource.data.bytes.size() > 0
+          && request.resource.data.bytes.size() <= 512 * 1024;
+        allow delete: if signedIn()
+          && (get(messagePath()).data.authorId == request.auth.uid || isAdmin())
+          && !existsAfter(messagePath());
+      }
+    }
+
     match /courses/{courseId} {
+      function validCourse() {
+        let course = request.resource.data;
+        return course.title is string && course.title.size() > 0 && course.title.size() <= 160
+          && course.description is string && course.description.size() <= 4000
+          && course.published is bool
+          && course.get('body', '') is string && course.get('body', '').size() <= 40000
+          && course.storagePath is string && course.downloadUrl is string
+          && (
+            (course.type == 'text' && course.get('body', '').size() > 0
+              && course.storagePath == '' && course.downloadUrl == '')
+            || (course.type in ['audio', 'video', 'pdf']
+              && course.downloadUrl.size() <= 2048
+              && course.downloadUrl.matches('https://[^/\\s]+.*')
+              && (course.storagePath == ''
+                || course.storagePath.matches('courses/' + courseId + '/[a-zA-Z0-9_.-]+')))
+          );
+      }
+
       allow read: if isAdmin() || (signedIn() && resource.data.published == true);
-      allow create: if isAdmin()
-        && request.resource.data.title is string
-        && request.resource.data.description is string
-        && request.resource.data.type in ['audio', 'video', 'pdf']
-        && request.resource.data.storagePath is string
-        && request.resource.data.downloadUrl is string
+      allow create: if isAdmin() && validCourse()
         && request.resource.data.published == false
         && request.resource.data.createdBy == request.auth.uid;
-      allow update: if isAdmin()
-        && request.resource.data.createdBy == resource.data.createdBy
-        && request.resource.data.storagePath == resource.data.storagePath
-        && request.resource.data.downloadUrl == resource.data.downloadUrl;
+      allow update: if isAdmin() && validCourse()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'title', 'description', 'published', 'updatedAt', 'type', 'body',
+          'storagePath', 'downloadUrl', 'contentRevision'
+        ]);
       allow delete: if isAdmin();
 
       match /quizzes/{quizId} {

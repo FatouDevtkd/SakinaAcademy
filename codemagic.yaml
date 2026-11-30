@@ -38,7 +38,6 @@ workflows:
       - name: Build signed iOS archive
         script: |
           flutter build ipa --release \
-            --build-number="$PROJECT_BUILD_NUMBER" \
             --export-options-plist="$HOME/export_options.plist"
     artifacts:
       - build/ios/ipa/*.ipa

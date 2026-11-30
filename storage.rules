@@ -14,12 +14,41 @@ service firebase.storage {
         ];
     }
 
+    function canReadTeacherAttachment(studentId, submissionId) {
+      let submission = firestore.get(/databases/(default)/documents/teacherSubmissions/$(submissionId)).data;
+      return submission.studentId == studentId
+        && submission.fileName != ''
+        && (request.auth.uid == studentId || isAssignedTeacher(submission.teacherId, submission.subjectId));
+    }
+
+    function isAssignedTeacher(teacherId, subjectId) {
+      return request.auth.token.email_verified == true
+        && request.auth.token.email is string
+        && hasTeacherAccess(request.auth.token.email.lower(), teacherId, subjectId);
+    }
+
+    function hasTeacherAccess(email, teacherId, subjectId) {
+      let access = firestore.get(/databases/(default)/documents/teacherAccess/$(email)).data;
+      return access.teacherId == teacherId && subjectId in access.subjects;
+    }
+
+    match /teacherSubmissions/{studentId}/{submissionId}/attachment {
+      allow get: if signedIn() && canReadTeacherAttachment(studentId, submissionId);
+      allow create: if signedIn() && request.auth.uid == studentId
+        && !firestore.exists(/databases/(default)/documents/teacherSubmissions/$(submissionId))
+        && request.resource.size > 0
+        && request.resource.size <= 20 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp)|audio/(mpeg|mp4|aac|wav|ogg)|video/(mp4|quicktime|webm)');
+      allow delete: if signedIn() && request.auth.uid == studentId
+        && !firestore.exists(/databases/(default)/documents/teacherSubmissions/$(submissionId));
+    }
+
     match /courses/{courseId}/{fileName} {
       allow read: if isAdmin()
         || (signedIn()
           && firestore.get(/databases/(default)/documents/courses/$(courseId)).data.published == true);
       allow create: if isAdmin()
-        && request.resource.size < 100 * 1024 * 1024
+        && request.resource.size > 0 && request.resource.size <= 100 * 1024 * 1024
         && request.resource.contentType.matches('(audio|video)/.*|application/pdf');
       allow update, delete: if isAdmin();
     }
