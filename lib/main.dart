@@ -10,6 +10,7 @@ import 'screens/admin_screen.dart' show AdminTab;
 
 // Firebase options générées par `flutterfire configure`
 import 'firebase_options.dart';
+import 'services/course_playback.dart';
 
 /// ------------------------------------------------------------
 ///                  PALETTE / THEME SAKINA
@@ -83,6 +84,7 @@ void main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+  await CoursePlayback.initialize();
   runApp(const SakinaApp());
 }
 

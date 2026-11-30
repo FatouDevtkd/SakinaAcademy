@@ -25,5 +25,6 @@ Future<(Uri, Future<void> Function())> preparePrivateMedia(
   }
 }
 
-VideoPlayerController privateVideoController(Uri uri) =>
-    VideoPlayerController.file(File.fromUri(uri));
+VideoPlayerController privateVideoController(
+        Uri uri, VideoPlayerOptions options) =>
+    VideoPlayerController.file(File.fromUri(uri), videoPlayerOptions: options);

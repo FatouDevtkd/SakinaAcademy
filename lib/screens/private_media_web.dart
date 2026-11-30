@@ -37,5 +37,6 @@ Future<(Uri, Future<void> Function())> preparePrivateMedia(
         Uint8List bytes, String mimeType, String fileName) async =>
     (Uri.dataFromBytes(bytes, mimeType: mimeType), () async {});
 
-VideoPlayerController privateVideoController(Uri uri) =>
-    VideoPlayerController.networkUrl(uri);
+VideoPlayerController privateVideoController(
+        Uri uri, VideoPlayerOptions options) =>
+    VideoPlayerController.networkUrl(uri, videoPlayerOptions: options);
