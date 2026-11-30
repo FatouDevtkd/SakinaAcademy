@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:sakina_ac/admin_access.dart';
 import 'package:sakina_ac/screens/admin_screen.dart' show AdminDashboard;
 import 'package:sakina_ac/screens/course_admin_screen.dart';
+import 'package:sakina_ac/screens/classroom_card.dart';
 import 'forum_screen.dart';
 
 // Présentation
@@ -192,7 +193,7 @@ class HomeScreen extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               const _AdminCard(),
-
+              const ClassroomCard(),
               Card(
                 child: ListTile(
                   leading: const Icon(Icons.forum_outlined),

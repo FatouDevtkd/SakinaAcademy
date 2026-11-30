@@ -45,3 +45,23 @@ app.*.map.json
 /android/app/release
 /android/key.properties
 /android/app/upload-keystore.jks
+# Firebase local cache
+.firebase/
+
+# Flutter temporary files
+.flutter_temp/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+*.p8
+*.p12
+*.jks
+*.keystore
+*.mobileprovision
+*service-account*.json
+*firebase-adminsdk*.json
+
+# Local configuration
+/android/local.properties
