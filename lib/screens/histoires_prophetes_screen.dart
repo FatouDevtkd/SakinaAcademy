@@ -27,29 +27,27 @@ class HistoireProphetesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return EpisodeCourseScreen(
+    return ProphetsPodcastScreen(
       title: 'Histoire des prophètes (Qasas Al-Anbiya)',
-      courseId: 'histoires_prophetes',
-      episodes: episodes,
-      introduction: Column(
-        children: [
-          const TeacherIntroductionCard(),
-          Card(
-            margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-            child: ListTile(
-              leading: const Icon(Icons.podcasts),
-              title: const Text('Podcast'),
-              subtitle: const Text('Une introduction et 24 histoires'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.push<void>(
-                context,
-                MaterialPageRoute(
-                    builder: (_) => const ProphetsPodcastScreen()),
+      header: [
+        const TeacherIntroductionCard(),
+        ListTile(
+          leading: const Icon(Icons.menu_book_outlined),
+          title: const Text('Cours, exercices et synthèse'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.push<void>(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const EpisodeCourseScreen(
+                title: 'Cours et synthèse',
+                courseId: 'histoires_prophetes',
+                episodes: episodes,
+                introduction: SizedBox.shrink(),
               ),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

@@ -8,16 +8,24 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('The prophets course opens the podcast series', (tester) async {
+  testWidgets('The prophets page displays the entire podcast catalogue',
+      (tester) async {
     await tester.pumpWidget(const MaterialApp(home: HistoireProphetesScreen()));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Podcast'));
-    await tester.pumpAndSettle();
+    expect(find.text('Podcast'), findsOneWidget);
 
     expect(find.textContaining('Sokhna Adama Mbacké Dabbo'), findsOneWidget);
     expect(find.textContaining('Mame Fatou NDoye PAYE'), findsOneWidget);
-    expect(find.text('1. Introduction au podcast'), findsOneWidget);
-    final finalEpisode = find.text('25. ‘Îsâ (Jésus)');
+    final introduction = find.text('1. Introduction au podcast');
+    await tester.scrollUntilVisible(introduction, 150);
+    expect(introduction, findsOneWidget);
+    final chouaib = find.text('13. Chouaib');
+    await tester.scrollUntilVisible(chouaib, 300);
+    expect(chouaib, findsOneWidget);
+    final dhoulKifl = find.text('15. Dhoul-Kifl');
+    await tester.scrollUntilVisible(dhoulKifl, 300);
+    expect(dhoulKifl, findsOneWidget);
+    final finalEpisode = find.text('25. Issa');
     await tester.scrollUntilVisible(finalEpisode, 400);
     expect(finalEpisode, findsOneWidget);
   });
