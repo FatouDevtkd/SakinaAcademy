@@ -26,7 +26,9 @@ Muhammad est né à La Mecque. Il a reçu la première révélation dans la grot
 
 L’Hégire désigne son émigration de La Mecque vers Médine. À Médine, la communauté musulmane a pu s’organiser dans un nouveau cadre.
 
-Pour réviser, replacez la naissance, la première révélation et l’Hégire dans l’ordre. Associez chacun de ces événements à son lieu.
+L’arrivée à Qoubâ précède l’installation à Médine. La mosquée du Prophète et la fraternité entre les Mouhâjiroun et les Ansâr illustrent l’organisation de la communauté. Badr, Ouhoud et le siège de Médine précèdent la trêve d’Al-Houdaybiya, puis le retour à La Mecque.
+
+La Sîrah se termine par le pèlerinage d’adieu et les derniers jours à Médine. Pour réviser, replacez les étapes mecquoises et médinoises dans l’ordre et associez chaque événement à son lieu.
 ''',
   'tafsir': '''
 Le tafsir aide à comprendre le sens des versets du Coran. L’étude tient compte des mots employés, du passage dans lequel ils apparaissent et des explications transmises.

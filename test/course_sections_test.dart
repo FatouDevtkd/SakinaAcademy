@@ -1,12 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakina_ac/screens/al_akhdari_screen.dart';
+import 'package:sakina_ac/screens/episode_questions.dart';
 import 'package:sakina_ac/screens/fiqh_maliki_screen.dart';
 import 'package:sakina_ac/screens/histoires_prophetes_screen.dart';
+import 'package:sakina_ac/screens/sirah_nabawiyyah_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  test('The Sîrah has thirteen written episodes with matching quizzes', () {
+    final episodes = SirahNabawiyyahScreen.episodes;
+    expect(episodes, hasLength(13));
+    expect(episodes.map((episode) => episode['id']).toSet(), hasLength(13));
+    for (final (index, episode) in episodes.indexed) {
+      expect(episode['type'], 'text');
+      expect(episode['text'], isNotEmpty);
+      final quiz = episodeQuestions('sirah_nabawiyyah', index);
+      expect(quiz, isNotEmpty);
+    }
+  });
 
   testWidgets('The prophets page displays the entire podcast catalogue',
       (tester) async {

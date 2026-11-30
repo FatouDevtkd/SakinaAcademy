@@ -140,6 +140,66 @@ const _questions = <String, List<EpisodeQuestion>>{
       'Taïf',
       'Jérusalem'
     ),
+    (
+      'Où le Prophète fit-il halte avant d’entrer à Médine ?',
+      'Qoubâ',
+      'Badr',
+      'Taïf'
+    ),
+    (
+      'Comment appelle-t-on la mosquée du Prophète à Médine ?',
+      'Masjid an-Nabawi',
+      'Masjid al-Haram',
+      'Masjid al-Aqsa'
+    ),
+    (
+      'Comment appelait-on les musulmans de Médine qui accueillirent les émigrés ?',
+      'Les Ansâr',
+      'Les Quraysh',
+      'Les Mouhâjiroun'
+    ),
+    (
+      'Quelle sourate cite Badr au verset 123 ?',
+      'Âl ‘Imrân',
+      'Maryam',
+      'Al-Fatiha'
+    ),
+    (
+      'Quel événement précède Ouhoud ?',
+      'Badr',
+      'Le traité d’Al-Houdaybiya',
+      'Le pèlerinage d’adieu'
+    ),
+    (
+      'Quel est l’autre nom de l’épisode du Fossé ?',
+      'Les Coalisés',
+      'L’Hégire',
+      'Le pèlerinage d’adieu'
+    ),
+    (
+      'Avec qui la trêve d’Al-Houdaybiya fut-elle conclue ?',
+      'Les Quraysh',
+      'Les Ansâr',
+      'Les habitants de Qoubâ'
+    ),
+    (
+      'De quel lieu les idoles furent-elles retirées lors du retour à La Mecque ?',
+      'La Kaaba',
+      'La grotte de Hirâ',
+      'La mosquée de Qoubâ'
+    ),
+    (
+      'Quel lieu est associé au rassemblement du pèlerinage d’adieu ?',
+      '‘Arafat',
+      'Ouhoud',
+      'Badr'
+    ),
+    (
+      'Dans quelle ville le Prophète est-il mort ?',
+      'Médine',
+      'La Mecque',
+      'Taïf'
+    ),
   ],
   'tafsir': [
     (

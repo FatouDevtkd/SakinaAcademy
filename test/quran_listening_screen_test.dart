@@ -29,6 +29,8 @@ void main() {
     await tester.tap(find.text('Hafs'));
     await tester.pumpAndSettle();
     expect(find.text('Réciteur A'), findsOneWidget);
+    expect(find.text('Mishary Rashid Alafasy'), findsOneWidget);
+    expect(find.text('Abdel Basset Abdessamad'), findsNothing);
     expect(find.text('Réciteur B'), findsNothing);
 
     await tester.tap(find.text('Réciteur A'));
@@ -42,9 +44,26 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
 
+    await tester.tap(find.text('Hafs'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mishary Rashid Alafasy'));
+    await tester.pumpAndSettle();
+    expect(find.text('Le-Coran.com'), findsOneWidget);
+    expect(find.text('Al-Fatihah'), findsOneWidget);
+    expect(find.byIcon(Icons.play_circle_outline), findsWidgets);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
     await tester.tap(find.text('Warch'));
     await tester.pumpAndSettle();
     expect(find.text('Réciteur B'), findsOneWidget);
+    expect(find.text('Abdel Basset Abdessamad'), findsOneWidget);
+    await tester.tap(find.text('Abdel Basset Abdessamad'));
+    await tester.pumpAndSettle();
+    expect(find.text('Al-Fatihah'), findsOneWidget);
+    expect(find.textContaining('Audio à venir'), findsWidgets);
     expect(find.text('Réciteur A'), findsNothing);
   });
 }
