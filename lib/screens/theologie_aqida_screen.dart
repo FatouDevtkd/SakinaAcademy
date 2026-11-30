@@ -1,94 +1,82 @@
 import 'package:flutter/material.dart';
 
+import 'episode_course_screen.dart';
 import 'teacher_introduction_card.dart';
-
-// Exemple de MediaPlayerScreen à adapter selon ton besoin
-class MediaPlayerScreen extends StatelessWidget {
-  final String title;
-  final String url;
-  final String type;
-
-  const MediaPlayerScreen({
-    super.key,
-    required this.title,
-    required this.url,
-    required this.type,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(title),
-        backgroundColor: Colors.teal,
-      ),
-      body: Center(
-        child: Text('Lecture du média : $type\nURL : $url'),
-      ),
-    );
-  }
-}
 
 class TheologieAqidaScreen extends StatelessWidget {
   const TheologieAqidaScreen({super.key});
 
-  final List<Map<String, String>> episodes = const [
+  static const episodes = [
     {
       'title': 'Épisode 1 : Introduction à l’Aqida',
-      'type': 'video',
-      'url': 'https://example.com/video1.mp4',
-    },
-    {
-      'title': 'Épisode 2 : Les fondements de la foi',
       'type': 'audio',
-      'url': 'https://example.com/audio2.mp3',
+      'id': 'aqida-1',
+      'url': 'assets/audios_clean/aqida-episode-01.m4a',
+      'text': '''
+L’Aqida (العقيدة) désigne les croyances fondamentales de l’islam. Ce cours présente les bases de la foi et le sens de l’unicité d’Allah.
+
+Dans le hadith de Jibril, le Prophète répond séparément à des questions sur l’islam, l’iman et l’ihsan. L’iman désigne ici la foi et les croyances qui la composent. Les pratiques comme la prière et le jeûne relèvent de l’islam dans cette même explication. L’ihsan concerne la manière d’adorer Allah avec présence et sincérité.
+
+Pour retenir la distinction, posez-vous deux questions. En quoi crois-je ? Comment cette foi se traduit-elle dans mes actes ? Les épisodes suivants approfondissent la première question et donnent un exemple de lien avec la seconde.
+
+Le hadith de Jibril présente six fondements de la foi. Ils permettent de structurer ce que l’on étudie en Aqida.
+
+1. Allah. Croire en Lui et reconnaître Son unicité.
+2. Les anges. Croire à leur existence et aux missions qui leur sont confiées.
+3. Les Livres révélés. Croire qu’Allah a transmis une révélation à Ses messagers.
+4. Les messagers. Croire qu’Allah les a envoyés pour transmettre Son message.
+5. Le Jour dernier. Croire à la résurrection et au jugement.
+6. Le décret divin (qadar). Croire au décret d’Allah, dans ce qui nous apparaît favorable comme dans l’épreuve.
+
+Pour réviser, récitez les six fondements sans regarder la liste. Expliquez ensuite en une phrase ce que signifie la foi au Jour dernier.
+
+Référence — Hadith de Jibril, Sahih Muslim, 8a.
+''',
     },
     {
-      'title': 'Épisode 3 : Tawhid et ses implications',
-      'type': 'video',
-      'url': 'https://example.com/video3.mp4',
+      'title': 'Épisode 2 : Tawhid et Shirk (partie 1)',
+      'type': 'audio',
+      'id': 'aqida-2',
+      'url': 'assets/audios_clean/aqida-episode-02.m4a',
+      'text': '''
+Le tawhid désigne l’affirmation de l’unicité d’Allah. Dans l’adoration, cela signifie que le croyant voue sa prière et ses actes de dévotion à Allah seul.
+
+Le shirk désigne le fait de donner un associé à Allah. Dans le Coran, Luqman met en garde son fils contre le fait d’associer quoi que ce soit à Allah dans l’adoration.
+
+Pour réviser, définissez les deux termes avec vos propres mots et expliquez en quoi ils s’opposent.
+
+Références — Coran, Al-Ikhlas (112) et Luqman (31:13).
+''',
+    },
+    {
+      'title': 'Épisode 3 : Tawhid et Shirk (partie 2)',
+      'type': 'audio',
+      'id': 'aqida-3',
+      'url': 'assets/audios_clean/aqida-episode-03.m4a',
+      'text': '''
+Le tawhid (التوحيد) consiste à affirmer l’unicité d’Allah. La sourate Al-Ikhlas (112) exprime cette croyance en quatre versets. Elle affirme l’unicité d’Allah et rappelle que rien ne Lui est comparable.
+
+Dans la pratique, le croyant réserve son adoration à Allah. Lorsqu’il prie ou invoque Allah, il s’adresse à Lui. La sincérité concerne l’intention qui accompagne son acte. Par exemple, lorsqu’une personne donne en aumône, elle peut examiner son intention et chercher à faire le bien pour Allah, même si personne ne voit son geste.
+
+Pour réviser, expliquez le mot tawhid avec vos propres mots. Donnez ensuite un exemple qui montre comment cette croyance peut orienter l’intention dans un acte quotidien.
+
+Référence — Coran, sourate Al-Ikhlas (112), versets 1 à 4.
+''',
     },
   ];
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Théologie (Aqida)'),
-        backgroundColor: Colors.teal,
-      ),
-      body: ListView.builder(
-        itemCount: episodes.length + 1,
-        itemBuilder: (context, index) {
-          if (index == 0) return const TeacherIntroductionCard();
-          final episode = episodes[index - 1];
-          return Card(
-            margin: const EdgeInsets.all(8),
-            child: ListTile(
-              leading: Icon(
-                episode['type'] == 'video'
-                    ? Icons.play_circle_fill
-                    : Icons.audiotrack,
-                color: Colors.teal,
-              ),
-              title: Text(episode['title']!),
-              subtitle: Text('Type : ${episode['type']}'),
-              trailing: const Icon(Icons.arrow_forward_ios),
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => MediaPlayerScreen(
-                      title: episode['title']!,
-                      url: episode['url']!,
-                      type: episode['type']!,
-                    ),
-                  ),
-                );
-              },
-            ),
-          );
-        },
+    return EpisodeCourseScreen(
+      title: 'Théologie (Aqida)',
+      courseId: 'theologie_aqida',
+      summaryAudio: 'assets/audios_clean/aqida-synthese.m4a',
+      summaryTitle: 'Synthèse d’Aqida',
+      episodes: episodes,
+      introduction: const TeacherIntroductionCard(
+        name: 'Ustaz Tafsîr Khayar Diop',
+        portrait: 'assets/images/aqida-khayar-diop.jpg',
+        recording: 'assets/audios_clean/aqida-presentation-khayar-diop.m4a',
       ),
     );
   }

@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
+import 'episode_course_screen.dart';
 import 'teacher_introduction_card.dart';
-import 'package:sakina_ac/screens/video_player.dart';
 
 class FiqhMalikiScreen extends StatelessWidget {
   const FiqhMalikiScreen({super.key});
 
-  final List<Map<String, String>> episodes = const [
+  static const episodes = [
     {
       'title': 'Épisode 1 : Les sources du droit',
       'type': 'video',
@@ -26,44 +26,11 @@ class FiqhMalikiScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Jurisprudence Malikite (Fiqh Maliki)'),
-        backgroundColor: Colors.teal,
-      ),
-      body: ListView.builder(
-        itemCount: episodes.length + 1,
-        itemBuilder: (context, index) {
-          if (index == 0) return const TeacherIntroductionCard();
-          final episode = episodes[index - 1];
-          return Card(
-            margin: const EdgeInsets.all(8),
-            child: ListTile(
-              leading: Icon(
-                episode['type'] == 'video'
-                    ? Icons.play_circle_fill
-                    : Icons.audiotrack,
-                color: Colors.teal,
-              ),
-              title: Text(episode['title']!),
-              subtitle: Text('Type : ${episode['type']}'),
-              trailing: const Icon(Icons.arrow_forward_ios),
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => VideoPlayerScreen(
-                      title: episode['title']!,
-                      mediaUrl: episode['url']!,
-                      isVideo: episode['type'] == 'video',
-                    ),
-                  ),
-                );
-              },
-            ),
-          );
-        },
-      ),
+    return EpisodeCourseScreen(
+      title: 'Jurisprudence Malikite (Fiqh Maliki)',
+      courseId: 'fiqh_maliki',
+      episodes: episodes,
+      introduction: const TeacherIntroductionCard(),
     );
   }
 }

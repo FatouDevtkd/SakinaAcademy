@@ -1,12 +1,12 @@
-// lib/al_akhdari_screen.dart
 import 'package:flutter/material.dart';
-import 'package:sakina_ac/screens/media_player_screen.dart';
+
+import 'episode_course_screen.dart';
 import 'teacher_introduction_card.dart';
 
 class AlAkhdariScreen extends StatelessWidget {
   const AlAkhdariScreen({super.key});
 
-  static const List<Map<String, String>> episodes = [
+  static const episodes = [
     {
       'title': 'Épisode 1 : Introduction à Al Akhdari',
       'url': 'assets/audios_clean/Al akhdari Intro.m4a'
@@ -63,42 +63,14 @@ class AlAkhdariScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const themeColor = Colors.teal;
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Al Akhdari'),
-        backgroundColor: themeColor,
-      ),
-      body: ListView.separated(
-        itemCount: episodes.length + 1,
-        separatorBuilder: (_, __) => const Divider(height: 0),
-        itemBuilder: (context, index) {
-          if (index == 0) {
-            return const TeacherIntroductionCard(
-              name: 'Oustaz Balxami',
-              portrait: 'assets/images/al-akhdari-professeur.jpg',
-              recording: 'assets/audios_clean/al-akhdari-professeur.m4a',
-            );
-          }
-          final episode = episodes[index - 1];
-          return ListTile(
-            leading: const Icon(Icons.audiotrack, color: Colors.teal),
-            title: Text(episode['title']!),
-            trailing: const Icon(Icons.play_arrow),
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => MediaPlayerScreen(
-                    title: episode['title']!,
-                    mediaUrl: episode['url']!,
-                    isVideo: false,
-                  ),
-                ),
-              );
-            },
-          );
-        },
+    return EpisodeCourseScreen(
+      title: 'Al Akhdari',
+      courseId: 'al_akhdari',
+      episodes: episodes,
+      introduction: const TeacherIntroductionCard(
+        name: 'Oustaz Balxami',
+        portrait: 'assets/images/al-akhdari-professeur.jpg',
+        recording: 'assets/audios_clean/al-akhdari-professeur.m4a',
       ),
     );
   }

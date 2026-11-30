@@ -5,8 +5,11 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:sakina_ac/admin_access.dart';
 import 'package:sakina_ac/screens/media_player_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+import 'quiz_screen.dart';
 
 const _mediaTypes = <String, List<String>>{
   'video': ['mp4', 'mov', 'm4v', 'webm'],
@@ -834,26 +837,60 @@ class PublishedCoursesSection extends StatelessWidget {
   }
 }
 
-class PublishedCourseScreen extends StatelessWidget {
+class PublishedCourseScreen extends StatefulWidget {
   final QueryDocumentSnapshot<Map<String, dynamic>> course;
 
   const PublishedCourseScreen({super.key, required this.course});
 
-  Future<void> _openContent(BuildContext context) async {
-    final data = course.data();
+  @override
+  State<PublishedCourseScreen> createState() => _PublishedCourseScreenState();
+}
+
+class _PublishedCourseScreenState extends State<PublishedCourseScreen> {
+  final _preferences = SharedPreferencesAsync();
+  late final String _key;
+  late Future<bool?> _reading;
+  bool _openedPdf = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final user = FirebaseAuth.instance.currentUser?.uid ?? 'guest';
+    _key = 'published-course-reading.$user.${widget.course.id}';
+    _reading = _preferences.getBool(_key);
+  }
+
+  Future<void> _validateReading() async {
+    try {
+      await _preferences.setBool(_key, true);
+      if (mounted) setState(() => _reading = Future.value(true));
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+              content: Text('Impossible d’enregistrer la lecture. Réessayez.')),
+        );
+      }
+    }
+  }
+
+  Future<void> _openContent(BuildContext context, bool readingValidated) async {
+    final data = widget.course.data();
     final type = data['type'] as String? ?? '';
     final url = data['downloadUrl'] as String? ?? '';
     if (type == 'video' || type == 'audio') {
-      Navigator.push(
+      final completed = await Navigator.push<bool>(
         context,
         MaterialPageRoute(
           builder: (_) => MediaPlayerScreen(
             title: data['title'] as String? ?? 'Cours',
             mediaUrl: url,
             isVideo: type == 'video',
+            requireCompletion: !readingValidated,
           ),
         ),
       );
+      if (mounted && completed == true) await _validateReading();
       return;
     }
     final uri = Uri.tryParse(url);
@@ -864,183 +901,110 @@ class PublishedCourseScreen extends StatelessWidget {
           const SnackBar(content: Text('Impossible d’ouvrir le PDF.')),
         );
       }
+    } else if (mounted) {
+      setState(() => _openedPdf = true);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final data = course.data();
+    final data = widget.course.data();
     final title = data['title'] as String? ?? 'Cours';
     return Scaffold(
       appBar: AppBar(title: Text(title)),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text(data['description'] as String? ?? ''),
-          const SizedBox(height: 16),
-          FilledButton.icon(
-            onPressed: () => _openContent(context),
-            icon: const Icon(Icons.play_arrow),
-            label:
-                Text(data['type'] == 'pdf' ? 'Ouvrir le PDF' : 'Lire le cours'),
-          ),
-          const SizedBox(height: 24),
-          Text(
-            'Questionnaires de compréhension',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-            stream: course.reference
-                .collection('quizzes')
-                .where('published', isEqualTo: true)
-                .snapshots(),
-            builder: (context, snapshot) {
-              if (snapshot.hasError) {
-                return Text(
-                    'Impossible de charger les questionnaires : ${snapshot.error}');
-              }
-              if (!snapshot.hasData) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              if (snapshot.data!.docs.isEmpty) {
-                return const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
-                  child: Text('Aucun questionnaire publié pour le moment.'),
-                );
-              }
-              return Column(
-                children: [
-                  for (final quiz in snapshot.data!.docs)
-                    Card(
-                      child: ListTile(
-                        leading: const Icon(Icons.quiz_outlined),
-                        title: Text(
-                            quiz.data()['title'] as String? ?? 'Questionnaire'),
-                        trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => QuizScreen(quiz: quiz),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class QuizScreen extends StatefulWidget {
-  final QueryDocumentSnapshot<Map<String, dynamic>> quiz;
-
-  const QuizScreen({super.key, required this.quiz});
-
-  @override
-  State<QuizScreen> createState() => _QuizScreenState();
-}
-
-class _QuizScreenState extends State<QuizScreen> {
-  final Map<int, int> _answers = {};
-  bool _submitted = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final data = widget.quiz.data();
-    final title = data['title'] as String? ?? 'Questionnaire';
-    final questions = (data['questions'] as List<dynamic>? ?? [])
-        .whereType<Map<String, dynamic>>()
-        .toList();
-    final score = questions.indexed
-        .where((entry) => _answers[entry.$1] == entry.$2['correctOption'])
-        .length;
-
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          for (var index = 0; index < questions.length; index++)
-            _QuizQuestionCard(
-              index: index,
-              question: questions[index],
-              selectedOption: _answers[index],
-              showAnswer: _submitted,
-              onSelected: _submitted
-                  ? null
-                  : (option) => setState(() => _answers[index] = option),
-            ),
-          if (_submitted)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(
-                'Résultat : $score / ${questions.length}',
+      body: FutureBuilder<bool?>(
+        future: _reading,
+        builder: (context, reading) {
+          if (reading.hasError) {
+            return Center(
+              child: OutlinedButton(
+                onPressed: () =>
+                    setState(() => _reading = _preferences.getBool(_key)),
+                child: const Text('Réessayer de charger la progression'),
+              ),
+            );
+          }
+          if (reading.connectionState != ConnectionState.done) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final readingValidated = reading.data == true;
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text(data['description'] as String? ?? ''),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: () => _openContent(context, readingValidated),
+                icon: const Icon(Icons.play_arrow),
+                label: Text(
+                    data['type'] == 'pdf' ? 'Ouvrir le PDF' : 'Lire le cours'),
+              ),
+              if (_openedPdf && !readingValidated)
+                OutlinedButton(
+                  onPressed: _validateReading,
+                  child: const Text('Confirmer que j’ai lu tout le PDF'),
+                ),
+              const SizedBox(height: 24),
+              Text(
+                'Questionnaires de compréhension',
                 style: Theme.of(context).textTheme.titleLarge,
-                textAlign: TextAlign.center,
               ),
-            ),
-          FilledButton(
-            onPressed: _submitted || _answers.length != questions.length
-                ? null
-                : () => setState(() => _submitted = true),
-            child: Text(
-                _submitted ? 'Questionnaire terminé' : 'Voir mon résultat'),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _QuizQuestionCard extends StatelessWidget {
-  final int index;
-  final Map<String, dynamic> question;
-  final int? selectedOption;
-  final bool showAnswer;
-  final ValueChanged<int>? onSelected;
-
-  const _QuizQuestionCard({
-    required this.index,
-    required this.question,
-    required this.selectedOption,
-    required this.showAnswer,
-    required this.onSelected,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final options = (question['options'] as List<dynamic>? ?? [])
-        .map((option) => option.toString())
-        .toList();
-    final correctOption = question['correctOption'] as int?;
-    return Card(
-      margin: const EdgeInsets.only(bottom: 16),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '${index + 1}. ${question['prompt'] as String? ?? ''}',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            for (var option = 0; option < options.length; option++)
-              RadioListTile<int>(
-                value: option,
-                groupValue: selectedOption,
-                onChanged:
-                    onSelected == null ? null : (_) => onSelected!(option),
-                title: Text(options[option]),
-                secondary: showAnswer && option == correctOption
-                    ? const Icon(Icons.check_circle, color: Colors.green)
-                    : null,
-              ),
-          ],
-        ),
+              if (!readingValidated)
+                const Text('Validez la lecture complète pour accéder au quiz.')
+              else
+                StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                  stream: widget.course.reference
+                      .collection('quizzes')
+                      .where('published', isEqualTo: true)
+                      .snapshots(),
+                  builder: (context, snapshot) {
+                    if (snapshot.hasError) {
+                      return Text(
+                          'Impossible de charger les questionnaires : ${snapshot.error}');
+                    }
+                    if (!snapshot.hasData) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+                    if (snapshot.data!.docs.isEmpty) {
+                      return const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 12),
+                        child:
+                            Text('Aucun questionnaire publié pour le moment.'),
+                      );
+                    }
+                    return Column(
+                      children: [
+                        for (final quiz in snapshot.data!.docs)
+                          Card(
+                            child: ListTile(
+                              leading: const Icon(Icons.quiz_outlined),
+                              title: Text(quiz.data()['title'] as String? ??
+                                  'Questionnaire'),
+                              trailing:
+                                  const Icon(Icons.arrow_forward_ios, size: 16),
+                              onTap: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => QuizScreen(
+                                    title: quiz.data()['title'] as String? ??
+                                        'Quiz',
+                                    questions:
+                                        (quiz.data()['questions'] as List? ??
+                                                [])
+                                            .whereType<Map<String, dynamic>>()
+                                            .toList(),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+            ],
+          );
+        },
       ),
     );
   }

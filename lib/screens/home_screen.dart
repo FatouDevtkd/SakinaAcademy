@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:sakina_ac/admin_access.dart';
 import 'package:sakina_ac/screens/admin_screen.dart' show AdminDashboard;
 import 'package:sakina_ac/screens/course_admin_screen.dart';
+import 'forum_screen.dart';
 
 // Présentation
 import 'package:sakina_ac/screens/sakina_presentation_screen.dart';
@@ -191,6 +192,24 @@ class HomeScreen extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               const _AdminCard(),
+
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.forum_outlined),
+                  title: const Text('Forum de discussion'),
+                  subtitle: const Text('Messages écrits et vocaux'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    final user = FirebaseAuth.instance.currentUser;
+                    if (user == null) return;
+                    Navigator.push<void>(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => ForumScreen(user: user)),
+                    );
+                  },
+                ),
+              ),
               ...subjects.map((subject) {
                 return Card(
                   shape: RoundedRectangleBorder(

@@ -1,9 +1,14 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import 'package:sakina_ac/admin_access.dart';
 import 'package:sakina_ac/screens/course_admin_screen.dart';
 import 'package:sakina_ac/screens/registrer_screen.dart';
+
+import '../teacher_space.dart';
+import 'teacher_submissions_screen.dart';
+import 'teacher_access_manager.dart';
 
 class AdminTab extends StatelessWidget {
   const AdminTab({super.key});
@@ -28,24 +33,114 @@ class AdminTab extends StatelessWidget {
           return const AuthScreen();
         }
 
-        if (!isSakinaAdmin(user)) {
+        if (!user.emailVerified || user.email == null) {
           return _NoAccessView(user: user);
         }
-
-        return const AdminDashboard();
+        return _StaffAccess(key: ValueKey((user.uid, user.email)), user: user);
       },
     );
   }
 }
 
+class _StaffAccess extends StatefulWidget {
+  final User user;
+
+  const _StaffAccess({super.key, required this.user});
+
+  @override
+  State<_StaffAccess> createState() => _StaffAccessState();
+}
+
+class _StaffAccessState extends State<_StaffAccess> {
+  late final _access =
+      TeacherSpace().access.doc(widget.user.email!.toLowerCase()).snapshots();
+
+  @override
+  Widget build(BuildContext context) {
+    final isAdmin = isSakinaAdmin(widget.user);
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: _access,
+      builder: (context, snapshot) {
+        final access = snapshot.data?.data();
+        final teacherId = access?['teacherId'] as String?;
+        final subjects =
+            (access?['subjects'] as List?)?.whereType<String>().toSet() ?? {};
+        final inboxes = [
+          if (teacherId != null)
+            for (final subjectId in teachingSubjects.keys)
+              if (subjects.contains(subjectId))
+                _TeacherInboxLink(
+                  user: widget.user,
+                  teacherId: teacherId,
+                  subjectId: subjectId,
+                ),
+        ];
+        if (isAdmin) return AdminDashboard(teacherInboxes: inboxes);
+        if (snapshot.hasError) {
+          return const Center(
+              child: Text('Impossible de vérifier l’accès professeur.'));
+        }
+        if (!snapshot.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (inboxes.isEmpty) return _NoAccessView(user: widget.user);
+        return ListView(padding: const EdgeInsets.all(16), children: inboxes);
+      },
+    );
+  }
+}
+
+class _TeacherInboxLink extends StatelessWidget {
+  final User user;
+  final String teacherId;
+  final String subjectId;
+
+  const _TeacherInboxLink(
+      {required this.user, required this.teacherId, required this.subjectId});
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: ListTile(
+        leading: const Icon(Icons.inbox_outlined, color: Colors.teal),
+        title: Text(teachingSubjects[subjectId]!),
+        subtitle: const Text('Exercices et questions des élèves'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.push<void>(
+          context,
+          MaterialPageRoute(
+            builder: (_) => TeacherSubmissionsScreen(
+                user: user, teacherId: teacherId, subjectId: subjectId),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class AdminDashboard extends StatelessWidget {
-  const AdminDashboard({super.key});
+  final List<Widget> teacherInboxes;
+
+  const AdminDashboard({super.key, this.teacherInboxes = const []});
 
   @override
   Widget build(BuildContext context) {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        ...teacherInboxes,
+        Card(
+          child: ListTile(
+            leading:
+                const Icon(Icons.manage_accounts_outlined, color: Colors.teal),
+            title: const Text('Gérer les accès des professeurs'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push<void>(
+              context,
+              MaterialPageRoute(builder: (_) => const TeacherAccessManager()),
+            ),
+          ),
+        ),
         Card(
           child: ListTile(
             leading:
@@ -135,7 +230,7 @@ class _NoAccessView extends StatelessWidget {
       _showMessage(
         context,
         isVerified
-            ? 'Adresse e-mail vérifiée. L’accès administratrice est actualisé.'
+            ? 'Adresse e-mail vérifiée. Vos accès ont été actualisés.'
             : 'Adresse non vérifiée. Ouvrez le lien reçu par e-mail, puis réessayez.',
       );
     } on FirebaseAuthException catch (error) {
@@ -165,15 +260,13 @@ class _NoAccessView extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              isAuthorizedEmail
-                  ? isVerified
-                      ? 'L’accès admin n’a pas pu être confirmé pour ${user.email}.'
-                      : 'Confirmez l’adresse ${user.email} avec le lien envoyé par e-mail, puis actualisez la vérification.'
-                  : 'Connectez-vous avec une adresse administratrice autorisée.\nCompte actuel : ${user.email ?? 'inconnu'}',
+              !isVerified
+                  ? 'Confirmez l’adresse ${user.email ?? 'du compte'} avec le lien reçu par e-mail, puis actualisez la vérification.'
+                  : 'Ce compte ne dispose pas d’un accès administrateur ou professeur.',
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
-            if (isAuthorizedEmail && !isVerified) ...[
+            if (!isVerified && user.email != null) ...[
               FilledButton.icon(
                 onPressed: () => _resendVerificationEmail(context),
                 icon: const Icon(Icons.mark_email_unread_outlined),

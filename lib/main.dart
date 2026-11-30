@@ -118,7 +118,9 @@ class SakinaRootTabs extends StatelessWidget {
       tabs: const [
         Tab(text: 'Présentation', icon: Icon(Icons.info_outline)),
         Tab(text: 'Accueil', icon: Icon(Icons.school_outlined)),
-        Tab(icon: Icon(Icons.admin_panel_settings_outlined), text: 'Admin'),
+        Tab(
+            icon: Icon(Icons.admin_panel_settings_outlined),
+            text: 'Admin et professeurs'),
       ],
     );
 
@@ -136,7 +138,7 @@ class SakinaRootTabs extends StatelessWidget {
             // Onglet 2 : Accueil (protégé par l’auth)
             _AuthAwareHomeTab(),
 
-            // 3) Admin (protégé par auth + email admin)
+            // 3) Accès réservé aux administrateurs et aux professeurs autorisés
             AdminTab(),
           ],
         ),
