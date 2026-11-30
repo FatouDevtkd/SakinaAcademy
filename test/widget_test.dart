@@ -148,21 +148,24 @@ void main() {
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(800, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    const title = 'Épisode 4 : Synthèse du cours';
+    const title = 'Épisode 31 : Synthèse du cours';
     final summary = find.widgetWithText(ListTile, title);
 
     await tester.pumpWidget(const MaterialApp(home: LangueArabeScreen()));
     await tester.pumpAndSettle();
+    expect(LangueArabeScreen.episodes, hasLength(30));
+    await tester.scrollUntilVisible(summary, 1100, maxScrolls: 60);
     expect(tester.widget<ListTile>(summary).onTap, isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());
     SharedPreferences.setMockInitialValues({
       for (final episode in LangueArabeScreen.episodes)
-        'episode-progress.guest.langue_arabe.${episode['url']}': 2,
+        'episode-progress.guest.langue_arabe.${episode['id']}': 2,
     });
     await tester.pumpWidget(const MaterialApp(home: LangueArabeScreen()));
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(summary, 1100, maxScrolls: 60);
     final quiz = find.ancestor(
       of: find.text('Faire le quiz'),
       matching: find.byWidgetPredicate((widget) => widget is OutlinedButton),
@@ -176,6 +179,7 @@ void main() {
     await tester.ensureVisible(validate);
     await tester.tap(validate);
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(summary, 1100, maxScrolls: 60);
     expect(tester.widget<OutlinedButton>(quiz).onPressed, isNotNull);
 
     await tester.ensureVisible(quiz);

@@ -1,3 +1,5 @@
+import 'arabic_lessons.dart';
+
 typedef EpisodeQuestion = (String, String, String, String);
 
 const _questions = <String, List<EpisodeQuestion>>{
@@ -241,21 +243,13 @@ const _questions = <String, List<EpisodeQuestion>>{
       'Le titre d’un recueil'
     ),
   ],
-  'langue_arabe': [
-    (
-      'Dans quel sens lit-on normalement un texte arabe ?',
-      'De droite à gauche',
-      'De gauche à droite',
-      'De bas en haut'
-    ),
-    ('Quel son bref indique la kasra ?', 'i', 'a', 'u'),
-    ('Comment lit-on بِ ?', 'bi', 'ba', 'bu'),
-  ],
 };
 
 List<Map<String, dynamic>> episodeQuestions(String courseId, int index) {
   final (prompt, correct, firstDistractor, secondDistractor) =
-      _questions[courseId]![index];
+      courseId == 'langue_arabe'
+          ? arabicLessons[index].question
+          : _questions[courseId]![index];
   final correctOption = index % 3;
   final options = [firstDistractor, secondDistractor]
     ..insert(correctOption, correct);

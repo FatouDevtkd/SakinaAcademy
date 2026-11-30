@@ -49,6 +49,8 @@ L’arabe se lit de droite à gauche. Beaucoup de lettres se lient entre elles e
 
 Les voyelles courtes se notent avec des signes. La fatha donne le son « a », la kasra le son « i » et la damma le son « u ». Avec la lettre ب, on lit donc بَ « ba », بِ « bi » et بُ « bu ».
 
-Pour réviser, lisez d’abord chaque lettre avec sa voyelle, puis assemblez les syllabes. Essayez كَتَبَ (« kataba ») en lisant successivement كَ, تَ et بَ.
+Pour lire un mot, repérez les lettres et leurs points, puis les signes qui modifient la prononciation : le soukoun, la chadda, le tanwin et les voyelles longues. Relisez كَتَبَ (« kataba ») syllabe par syllabe. Comparez ensuite الْقَمَر et الشَّمْس pour entendre les deux façons de lire l’article.
+
+Pour réviser, présentez-vous, puis décrivez une pièce en trois phrases. Désignez un objet avec هَذَا ou هَذِهِ, indiquez où il se trouve et posez une question avec أَيْنَ. Terminez par une phrase au présent et une au passé, par exemple أَكْتُبُ (« j’écris ») puis كَتَبْتُ (« j’ai écrit »).
 ''',
 };

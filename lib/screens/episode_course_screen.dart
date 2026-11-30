@@ -167,6 +167,7 @@ class _EpisodeCourseScreenState extends State<EpisodeCourseScreen> {
             return const Center(child: CircularProgressIndicator());
           }
           return ListView(
+            key: PageStorageKey('episodes.${widget.courseId}'),
             padding: const EdgeInsets.only(bottom: 16),
             children: [
               widget.introduction,
