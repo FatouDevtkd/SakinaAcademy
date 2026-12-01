@@ -6,6 +6,7 @@ import 'package:sakina_ac/screens/media_player_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../services/student_progress.dart';
 import 'course_editor_screen.dart';
 import 'quiz_screen.dart';
 
@@ -611,6 +612,7 @@ class _PublishedCourseScreenState extends State<PublishedCourseScreen> {
   final _preferences = SharedPreferencesAsync();
   late final String _key;
   late final String _userId;
+  late final String _progressEpisodeId;
   late Future<bool?> _reading;
   bool _openedPdf = false;
 
@@ -621,12 +623,20 @@ class _PublishedCourseScreenState extends State<PublishedCourseScreen> {
     final revision = widget.course.data()['contentRevision'] as String?;
     final baseKey = 'published-course-reading.$_userId.${widget.course.id}';
     _key = revision == null ? baseKey : '$baseKey.$revision';
+    _progressEpisodeId =
+        revision == null ? widget.course.id : '${widget.course.id}.$revision';
     _reading = _preferences.getBool(_key);
   }
 
   Future<void> _validateReading() async {
     try {
       await _preferences.setBool(_key, true);
+      StudentProgress.record(
+        userId: _userId,
+        courseId: 'published',
+        episodeId: _progressEpisodeId,
+        quiz: false,
+      );
       if (mounted) setState(() => _reading = Future.value(true));
     } catch (_) {
       if (mounted) {
@@ -684,7 +694,14 @@ class _PublishedCourseScreenState extends State<PublishedCourseScreen> {
       ),
     );
     final data = widget.course.data();
-    if (completed != true || data['tafsirSurah'] == null || !mounted) return;
+    if (completed != true) return;
+    StudentProgress.record(
+      userId: _userId,
+      courseId: 'published',
+      episodeId: _progressEpisodeId,
+      quiz: true,
+    );
+    if (data['tafsirSurah'] == null || !mounted) return;
     try {
       await _preferences.setBool(
         PublishedCourseScreen.tafsirProgressKey(

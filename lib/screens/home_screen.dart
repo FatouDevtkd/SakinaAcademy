@@ -6,6 +6,7 @@ import 'package:sakina_ac/screens/admin_screen.dart' show AdminDashboard;
 import 'package:sakina_ac/screens/course_admin_screen.dart';
 import 'package:sakina_ac/screens/classroom_card.dart';
 import 'forum_screen.dart';
+import 'student_progress_screen.dart';
 
 // Présentation
 import 'package:sakina_ac/screens/sakina_presentation_screen.dart';
@@ -50,8 +51,9 @@ class SakinaLogo extends StatelessWidget {
 PreferredSizeWidget buildSakinaAppBar(String title,
     {List<Widget>? actions, Widget? bottom}) {
   return AppBar(
-    titleSpacing: 12,
+    centerTitle: true,
     title: Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         const SakinaLogo(size: 28),
         const SizedBox(width: 10),
@@ -102,8 +104,7 @@ class HomeScreen extends StatelessWidget {
         title: 'Biographie du Prophète ﷺ (Sîrah Nabawiyyah)',
         builder: (_) => const SirahNabawiyyahScreen()),
     SubjectItem(
-        title: TafsirScreen.tafsirTitle,
-        builder: (_) => const TafsirScreen()),
+        title: TafsirScreen.tafsirTitle, builder: (_) => const TafsirScreen()),
     SubjectItem(
         title: TafsirScreen.sakinaBayanTitle,
         builder: (_) =>
@@ -168,11 +169,15 @@ class HomeScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 760),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= 920;
+          final user = FirebaseAuth.instance.currentUser;
+          final progress = user == null
+              ? null
+              : StudentProgressCard(key: ValueKey(user.uid), userId: user.uid);
+          final content = Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Container(
                 padding: const EdgeInsets.all(20),
@@ -252,8 +257,34 @@ class HomeScreen extends StatelessWidget {
               }),
               const PublishedCoursesSection(),
             ],
-          ),
-        ),
+          );
+          return Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: wide ? 1180 : 760),
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+                children: [
+                  if (wide && progress != null)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(flex: 2, child: content),
+                        const SizedBox(width: 20),
+                        Expanded(child: progress),
+                      ],
+                    )
+                  else ...[
+                    if (progress != null) ...[
+                      progress,
+                      const SizedBox(height: 16),
+                    ],
+                    content,
+                  ],
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -285,7 +316,8 @@ class _AdminCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Row(
               children: [
-                const Icon(Icons.verified_user, color: sakinaGreen),
+                Icon(Icons.verified_user,
+                    color: Theme.of(context).colorScheme.primary),
                 const SizedBox(width: 8),
                 const Expanded(
                   child: Text(

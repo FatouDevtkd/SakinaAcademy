@@ -58,7 +58,7 @@ ThemeData _sakinaTheme(Brightness brightness) {
 /// AppBar dégradé avec TabBar alignée à gauche
 PreferredSizeWidget buildSakinaTabbedAppBar(TabBar tabBar) {
   return AppBar(
-    titleSpacing: 12,
+    centerTitle: true,
     title: const Text(
       'Sakina Academy',
       style: TextStyle(fontWeight: FontWeight.w800),
@@ -113,7 +113,8 @@ class SakinaRootTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tabBar = TabBar(
-      isScrollable: true, // ancré à gauche si peu d’onglets
+      isScrollable: true,
+      tabAlignment: TabAlignment.center,
       indicatorColor: Colors.white,
       labelColor: Colors.white,
       unselectedLabelColor: Colors.white70,

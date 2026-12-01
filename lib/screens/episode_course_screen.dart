@@ -3,6 +3,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../services/student_progress.dart';
 import 'course_summaries.dart';
 import 'episode_questions.dart';
 import 'media_player_screen.dart';
@@ -47,16 +48,17 @@ class _EpisodeCourseScreenState extends State<EpisodeCourseScreen> {
       },
   ];
   late final String _prefix;
+  late final String _userId;
   late Future<List<int>> _progress;
   bool _busy = false;
 
   @override
   void initState() {
     super.initState();
-    final user = Firebase.apps.isEmpty
+    _userId = Firebase.apps.isEmpty
         ? 'guest'
         : FirebaseAuth.instance.currentUser?.uid ?? 'guest';
-    _prefix = 'episode-progress.$user.${widget.courseId}';
+    _prefix = 'episode-progress.$_userId.${widget.courseId}';
     _progress = _load();
   }
 
@@ -116,6 +118,12 @@ class _EpisodeCourseScreenState extends State<EpisodeCourseScreen> {
           await preferences.reload();
           throw StateError('Unable to save episode progress');
         }
+        StudentProgress.record(
+          userId: _userId,
+          courseId: widget.courseId,
+          episodeId: (episode['id'] ?? episode['url'])!,
+          quiz: quiz,
+        );
         if (mounted) setState(() => _progress = _load());
       }
     } catch (_) {

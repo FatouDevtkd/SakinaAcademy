@@ -1,3 +1,4 @@
+import 'student_progress_screen.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -129,6 +130,17 @@ class AdminDashboard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       children: [
         ...teacherInboxes,
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.insights_outlined),
+            title: const Text('Bilans hebdomadaires des inscrits'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push<void>(
+              context,
+              MaterialPageRoute(builder: (_) => const WeeklyProgressScreen()),
+            ),
+          ),
+        ),
         Card(
           child: ListTile(
             leading:

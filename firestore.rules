@@ -163,6 +163,44 @@ service cloud.firestore {
       }
     }
 
+    match /studentProgress/{userId}/validations/{validation} {
+      function ownsProgress() {
+        return signedIn() && request.auth.uid == userId;
+      }
+
+      function validProgress() {
+        let data = request.resource.data;
+        return data.keys().hasOnly(['courseId', 'episodeId', 'kind', 'recordedAt'])
+          && data.courseId in [
+            'al_akhdari', 'theologie_aqida', 'histoires_prophetes', 'sirah_nabawiyyah',
+            'tafsir', 'fiqh_maliki', 'ulum_hadith', 'langue_arabe', 'published'
+          ]
+          && data.episodeId is string
+          && data.episodeId.size() > 0 && data.episodeId.size() <= 350
+          && data.kind in ['reading', 'quiz'];
+      }
+
+      allow read: if ownsProgress();
+      allow create: if ownsProgress() && validProgress()
+        && request.resource.data.get('recordedAt', request.time) == request.time;
+      allow update: if ownsProgress() && validProgress()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['recordedAt'])
+        && (
+          request.resource.data.get('recordedAt', null) == resource.data.get('recordedAt', null)
+          || (resource.data.get('recordedAt', null) == null
+            && request.resource.data.get('recordedAt', null) == request.time)
+        );
+    }
+
+    match /weeklyProgressReports/{week} {
+      allow read: if isAdmin();
+
+      match /students/{userId} {
+        allow read: if isAdmin()
+          && get(/databases/$(database)/documents/weeklyProgressReports/$(week)).data.completed == true;
+      }
+    }
+
     match /courses/{courseId} {
       function validCourse() {
         let course = request.resource.data;
