@@ -47,35 +47,36 @@ async function generateReport(scheduledAt) {
   const db = getFirestore();
   const report = db.collection('weeklyProgressReports').doc(week.start);
   if ((await report.get()).data()?.completed) return;
-  const writer = db.bulkWriter();
   let totalStudents = 0;
   let nextPage;
-  try {
-    do {
-      const result = await getAuth().listUsers(500, nextPage);
-      nextPage = result.pageToken;
-      const users = result.users.filter(
-        (user) => user.email || user.phoneNumber || user.providerData.length,
-      );
-      for (let offset = 0; offset < users.length; offset += 20) {
-        await Promise.all(users.slice(offset, offset + 20).map(async (user) => {
-          const progress = await db.collection('studentProgress').doc(user.uid)
-            .collection('validations').get();
-          const totals = summarizeValidations(
-            progress.docs.map((document) => document.data()), week,
-          );
-          await writer.set(report.collection('students').doc(user.uid), {
-            displayName: user.displayName || '',
-            identifier: user.email || user.phoneNumber || user.uid,
-            ...totals,
-          });
-        }));
+  do {
+    const result = await getAuth().listUsers(500, nextPage);
+    nextPage = result.pageToken;
+    const users = result.users.filter(
+      (user) => user.email || user.phoneNumber || user.providerData.length,
+    );
+    for (let offset = 0; offset < users.length; offset += 20) {
+      const rows = await Promise.all(users.slice(offset, offset + 20).map(async (user) => {
+        const progress = await db.collection('studentProgress').doc(user.uid)
+          .collection('validations').get();
+        const totals = summarizeValidations(
+          progress.docs.map((document) => document.data()), week,
+        );
+        return {
+          userId: user.uid,
+          displayName: user.displayName || '',
+          identifier: user.email || user.phoneNumber || user.uid,
+          ...totals,
+        };
+      }));
+      const batch = db.batch();
+      for (const {userId, ...row} of rows) {
+        batch.set(report.collection('students').doc(userId), row);
       }
-      totalStudents += users.length;
-    } while (nextPage);
-  } finally {
-    await writer.close();
-  }
+      await batch.commit();
+    }
+    totalStudents += users.length;
+  } while (nextPage);
   await report.set({
     start: week.start,
     end: week.end,
@@ -93,4 +94,9 @@ exports.weeklyStudentProgress = onSchedule({
   timeoutSeconds: 240,
   maxInstances: 1,
   retryCount: 2,
-}, async (event) => generateReport(new Date(event.scheduleTime)));
+}, async (event) => {
+  // A manual Scheduler run can carry the next scheduled date in its headers.
+  const scheduledAt = new Date(event.scheduleTime);
+  const now = new Date();
+  await generateReport(scheduledAt <= now ? scheduledAt : now);
+});
