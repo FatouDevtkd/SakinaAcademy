@@ -144,7 +144,10 @@ exports.deleteSakinaAccount = onDocumentCreated({
   if (user && !user.disabled) await auth.updateUser(uid, {disabled: true});
 
   const bucket = getStorage().bucket('sakinaacademy-72d85.firebasestorage.app');
-  await bucket.deleteFiles({prefix: `teacherSubmissions/${uid}/`});
+  await bucket.deleteFiles({prefix: `teacherSubmissions/${uid}/`}).catch((error) => {
+    // Projects without Firebase Storage have no uploaded attachments to remove.
+    if (Number(error.code) !== 404) throw error;
+  });
   await Promise.all([
     db.recursiveDelete(db.collection('studentProgress').doc(uid)),
     removeMatching(db.collection('forumBlocks').where('owner', '==', uid),
