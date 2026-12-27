@@ -2,10 +2,16 @@ const {initializeApp} = require('firebase-admin/app');
 const {getAuth} = require('firebase-admin/auth');
 const {getFirestore, FieldValue} = require('firebase-admin/firestore');
 const {onSchedule} = require('firebase-functions/v2/scheduler');
+const {onDocumentCreated} = require('firebase-functions/v2/firestore');
+const {getStorage} = require('firebase-admin/storage');
 const {logger} = require('firebase-functions');
 
 initializeApp();
 const timezone = 'Europe/Paris';
+const forumRooms = [
+  'general', 'theologie_aqida', 'histoires_prophetes', 'sirah_nabawiyyah',
+  'tafsir', 'fiqh_maliki', 'ulum_hadith', 'langue_arabe', 'al_akhdari',
+];
 const formatter = new Intl.DateTimeFormat('fr-CA', {
   timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit',
 });
@@ -69,11 +75,16 @@ async function generateReport(scheduledAt) {
           ...totals,
         };
       }));
-      const batch = db.batch();
-      for (const {userId, ...row} of rows) {
-        batch.set(report.collection('students').doc(userId), row);
-      }
-      await batch.commit();
+      await db.runTransaction(async (transaction) => {
+        const deletionChecks = await Promise.all(rows.map(({userId}) =>
+          transaction.get(db.collection('accountDeletions').doc(userId)),
+        ));
+        rows.forEach(({userId, ...row}, index) => {
+          if (!deletionChecks[index].exists) {
+            transaction.set(report.collection('students').doc(userId), row);
+          }
+        });
+      });
     }
     totalStudents += users.length;
   } while (nextPage);
@@ -99,4 +110,77 @@ exports.weeklyStudentProgress = onSchedule({
   const scheduledAt = new Date(event.scheduleTime);
   const now = new Date();
   await generateReport(scheduledAt <= now ? scheduledAt : now);
+  const cutoff = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+  await removeMatching(
+    getFirestore().collection('accountDeletions').where('completedAt', '<', cutoff),
+    (doc) => doc.ref.delete(),
+  );
+});
+
+async function removeMatching(query, remove) {
+  for (;;) {
+    const snapshot = await query.limit(50).get();
+    if (snapshot.empty) return;
+    await Promise.all(snapshot.docs.map(remove));
+  }
+}
+
+exports.deleteSakinaAccount = onDocumentCreated({
+  document: 'accountDeletions/{uid}',
+  region: 'europe-west1',
+  retry: true,
+  timeoutSeconds: 240,
+}, async (event) => {
+  const {uid} = event.params;
+  const marker = event.data.ref;
+  const state = await marker.get();
+  if (!state.exists || state.get('completedAt')) return;
+  const auth = getAuth();
+  const db = getFirestore();
+  const user = await auth.getUser(uid).catch((error) => {
+    if (error.code !== 'auth/user-not-found') throw error;
+    return null;
+  });
+  if (user && !user.disabled) await auth.updateUser(uid, {disabled: true});
+
+  const bucket = getStorage().bucket('sakinaacademy-72d85.firebasestorage.app');
+  await bucket.deleteFiles({prefix: `teacherSubmissions/${uid}/`});
+  await Promise.all([
+    db.recursiveDelete(db.collection('studentProgress').doc(uid)),
+    removeMatching(db.collection('forumBlocks').where('owner', '==', uid),
+      (doc) => doc.ref.delete()),
+    removeMatching(db.collection('forumBlocks').where('author', '==', uid),
+      (doc) => doc.ref.delete()),
+    removeMatching(db.collection('teacherSubmissions').where('studentId', '==', uid),
+      (doc) => doc.ref.delete()),
+    ...forumRooms.map((room) => removeMatching(
+      db.collection('forum').doc(room).collection('messages').where('authorId', '==', uid),
+      async (doc) => {
+        const batch = db.batch();
+        const chunks = await doc.ref.collection('voice').listDocuments();
+        for (const chunk of chunks) batch.delete(chunk);
+        batch.delete(doc.ref);
+        await batch.commit();
+      },
+    )),
+    removeMatching(db.collection('forumReports').where('reporterId', '==', uid),
+      (doc) => doc.ref.delete()),
+    removeMatching(db.collection('forumReports').where('authorId', '==', uid),
+      (doc) => doc.ref.delete()),
+    ...((await db.collection('weeklyProgressReports').listDocuments()).map(
+      (report) => report.collection('students').doc(uid).delete(),
+    )),
+  ]);
+  if (user?.email) await db.collection('teacherAccess').doc(user.email.toLowerCase()).delete();
+  for (const course of await db.collection('courses').listDocuments()) {
+    if ((await course.get()).get('createdBy') === uid) {
+      await course.update({createdBy: 'deleted-account'});
+    }
+    await removeMatching(course.collection('quizzes').where('createdBy', '==', uid),
+      (doc) => doc.ref.update({createdBy: 'deleted-account'}));
+  }
+  await auth.deleteUser(uid).catch((error) => {
+    if (error.code !== 'auth/user-not-found') throw error;
+  });
+  await marker.update({completedAt: FieldValue.serverTimestamp()});
 });

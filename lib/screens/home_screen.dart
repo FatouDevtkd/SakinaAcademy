@@ -6,6 +6,7 @@ import 'package:sakina_ac/screens/admin_screen.dart' show AdminDashboard;
 import 'package:sakina_ac/screens/course_admin_screen.dart';
 import 'package:sakina_ac/screens/classroom_card.dart';
 import 'forum_screen.dart';
+import 'account_screen.dart';
 import 'student_progress_screen.dart';
 
 // Présentation
@@ -132,6 +133,14 @@ class HomeScreen extends StatelessWidget {
       appBar: buildSakinaAppBar(
         'Sakina Academy',
         actions: [
+          if (FirebaseAuth.instance.currentUser case final user?)
+            IconButton(
+              icon: const Icon(Icons.manage_accounts_outlined),
+              tooltip: 'Mon compte',
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(builder: (_) => AccountScreen(user: user)),
+              ),
+            ),
           IconButton(
             icon: const Icon(Icons.info_outline),
             tooltip: 'À propos',

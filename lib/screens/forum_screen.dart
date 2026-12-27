@@ -25,7 +25,31 @@ class ForumScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     const rooms = {'general': 'Discussion générale', ...teachingSubjects};
     return Scaffold(
-      appBar: AppBar(title: const Text('Forum')),
+      appBar: AppBar(
+        title: const Text('Forum'),
+        actions: [
+          IconButton(
+            tooltip: 'Utilisateurs bloqués',
+            icon: const Icon(Icons.block),
+            onPressed: () => Navigator.push<void>(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => _ForumManagement(user: user, rooms: rooms),
+                )),
+          ),
+          if (isSakinaAdmin(user))
+            IconButton(
+              tooltip: 'Signalements',
+              icon: const Icon(Icons.flag_outlined),
+              onPressed: () => Navigator.push<void>(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => _ForumManagement(
+                        user: user, rooms: rooms, moderation: true),
+                  )),
+            ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(12),
         children: [
@@ -54,11 +78,112 @@ class ForumScreen extends StatelessWidget {
   }
 }
 
+class _ForumManagement extends StatefulWidget {
+  const _ForumManagement({
+    required this.user,
+    required this.rooms,
+    this.moderation = false,
+  });
+
+  final User user;
+  final Map<String, String> rooms;
+  final bool moderation;
+
+  @override
+  State<_ForumManagement> createState() => _ForumManagementState();
+}
+
+class _ForumManagementState extends State<_ForumManagement> {
+  late final _entries = widget.moderation
+      ? ForumRoom.reports.orderBy('createdAt', descending: true).snapshots()
+      : ForumRoom.blockedUsers(widget.user);
+
+  Future<void> _remove(DocumentReference<Map<String, dynamic>> entry) async {
+    try {
+      await entry.delete();
+    } on FirebaseException {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Impossible de mettre à jour la liste.'),
+        ));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(
+            title: Text(
+                widget.moderation ? 'Signalements' : 'Utilisateurs bloqués')),
+        body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          stream: _entries,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return const Center(
+                  child: Text('Impossible de charger la liste.'));
+            }
+            final entries = snapshot.data?.docs;
+            if (entries == null) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (entries.isEmpty) {
+              return Center(
+                  child: Text(widget.moderation
+                      ? 'Aucun signalement en attente.'
+                      : 'Aucun utilisateur bloqué.'));
+            }
+            return ListView(
+              children: [
+                for (final entry in entries) _entry(entry),
+              ],
+            );
+          },
+        ),
+      );
+
+  Widget _entry(QueryDocumentSnapshot<Map<String, dynamic>> entry) {
+    final data = entry.data();
+    if (!widget.moderation) {
+      final name = data['name'] as String;
+      return ListTile(
+        title: Text(name.isEmpty ? 'Membre du forum' : name),
+        trailing: TextButton(
+          onPressed: () => _remove(entry.reference),
+          child: const Text('Débloquer'),
+        ),
+      );
+    }
+    final room = data['room'] as String;
+    return ListTile(
+      title: Text(data['reason'] as String),
+      subtitle: Text(widget.rooms[room] ?? room),
+      onTap: () => Navigator.push<void>(
+          context,
+          MaterialPageRoute(
+            builder: (_) => _ForumConversation(
+              room: ForumRoom(room, widget.user),
+              title: 'Message signalé',
+              messageId: data['messageId'] as String,
+            ),
+          )),
+      trailing: TextButton(
+        onPressed: () => _remove(entry.reference),
+        child: const Text('Clore'),
+      ),
+    );
+  }
+}
+
+enum _ForumAction { report, block, delete }
+
 class _ForumConversation extends StatefulWidget {
   final ForumRoom room;
   final String title;
 
-  const _ForumConversation({required this.room, required this.title});
+  final String? messageId;
+
+  const _ForumConversation(
+      {required this.room, required this.title, this.messageId});
 
   @override
   State<_ForumConversation> createState() => _ForumConversationState();
@@ -72,7 +197,9 @@ class _ForumConversationState extends State<_ForumConversation> {
   final _player = AudioPlayer();
   final _elapsed = Stopwatch();
   late final AppLifecycleListener _lifecycle;
-  late var _messages = widget.room.messages(_pageSize);
+  late var _messages =
+      widget.room.messages(_pageSize, messageId: widget.messageId);
+  late final _blockedUsers = ForumRoom.blockedUsers(widget.room.user);
   int _limit = _pageSize;
   int _seconds = 0;
   Timer? _ticker;
@@ -349,6 +476,72 @@ class _ForumConversationState extends State<_ForumConversation> {
     }
   }
 
+  Future<void> _moderate(
+    _ForumAction action,
+    QueryDocumentSnapshot<Map<String, dynamic>> message,
+  ) async {
+    switch (action) {
+      case _ForumAction.delete:
+        await _delete(message);
+      case _ForumAction.report:
+        final reason = await showDialog<String>(
+          context: context,
+          builder: (context) => SimpleDialog(
+            title: const Text('Motif du signalement'),
+            children: [
+              for (final reason in [
+                'Abus ou harcèlement',
+                'Contenu inapproprié',
+                'Autre',
+              ])
+                SimpleDialogOption(
+                  onPressed: () => Navigator.pop(context, reason),
+                  child: Text(reason),
+                ),
+            ],
+          ),
+        );
+        if (reason == null || !mounted) return;
+        try {
+          await widget.room.report(message, reason);
+          _notify('Signalement transmis à l’équipe de modération.');
+        } on FirebaseException {
+          _notify(
+              'Impossible de transmettre le signalement. Il a peut-être déjà été envoyé.');
+        }
+      case _ForumAction.block:
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Bloquer cet utilisateur ?'),
+            content:
+                const Text('Ses messages seront masqués dans tous tes salons.'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Annuler'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Bloquer'),
+              ),
+            ],
+          ),
+        );
+        if (confirmed != true || !mounted) return;
+        try {
+          if (_playing != null && !_loadingVoice) await _stopPlayback();
+          await widget.room.block(
+            message.data()['authorId'] as String,
+            message.data()['authorName'] as String,
+          );
+          _notify('Utilisateur bloqué.');
+        } on FirebaseException {
+          _notify('Impossible de bloquer cet utilisateur.');
+        }
+    }
+  }
+
   String _time(int seconds) =>
       '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
 
@@ -418,16 +611,30 @@ class _ForumConversationState extends State<_ForumConversation> {
                                       ? 'Membre ${author.substring(0, author.length.clamp(0, 5))}'
                                       : name,
                               style: Theme.of(context).textTheme.labelMedium)),
-                      if (canDelete)
-                        IconButton(
+                      if (canDelete || !mine)
+                        PopupMenuButton<_ForumAction>(
                           padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints.tightFor(
-                              width: 40, height: 40),
-                          tooltip: 'Supprimer le message',
+                          tooltip: 'Actions sur le message',
                           icon: const Icon(Icons.more_horiz),
-                          onPressed: message.metadata.hasPendingWrites
-                              ? null
-                              : () => _delete(message),
+                          enabled: !message.metadata.hasPendingWrites,
+                          onSelected: (action) => _moderate(action, message),
+                          itemBuilder: (_) => [
+                            if (!mine && widget.messageId == null) ...[
+                              const PopupMenuItem(
+                                value: _ForumAction.report,
+                                child: Text('Signaler'),
+                              ),
+                              const PopupMenuItem(
+                                value: _ForumAction.block,
+                                child: Text('Bloquer l’utilisateur'),
+                              ),
+                            ],
+                            if (canDelete)
+                              const PopupMenuItem(
+                                value: _ForumAction.delete,
+                                child: Text('Supprimer'),
+                              ),
+                          ],
                         ),
                     ],
                   ),
@@ -555,49 +762,83 @@ class _ForumConversationState extends State<_ForumConversation> {
       body: Column(
         children: [
           Expanded(
-            child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-              stream: _messages,
-              builder: (context, snapshot) {
-                if (snapshot.hasError) {
-                  return const Center(
-                      child: Text('Impossible de charger la discussion.'));
-                }
-                if (!snapshot.hasData) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                final messages = snapshot.data!.docs;
-                if (messages.isEmpty) {
-                  return const Center(child: Text('Commencez la discussion.'));
-                }
-                final canLoadMore = messages.length == _limit;
-                return ListView.builder(
-                  controller: _scroll,
-                  reverse: true,
-                  padding: const EdgeInsets.all(12),
-                  itemCount: messages.length + (canLoadMore ? 1 : 0),
-                  itemBuilder: (context, index) {
-                    if (index == messages.length) {
-                      return TextButton(
-                        onPressed: () => setState(() {
-                          _limit += _pageSize;
-                          _messages = widget.room.messages(_limit);
-                        }),
-                        child: const Text('Afficher les messages précédents'),
-                      );
-                    }
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: _bubble(messages[index]),
-                    );
-                  },
-                );
-              },
-            ),
+            child: widget.messageId != null
+                ? _messageList(const {})
+                : StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                    stream: _blockedUsers,
+                    builder: (context, snapshot) {
+                      if (snapshot.hasError) {
+                        return const Center(
+                          child: Text(
+                              'Impossible de charger les utilisateurs bloqués.'),
+                        );
+                      }
+                      final blocks = snapshot.data?.docs;
+                      if (blocks == null) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+                      return _messageList({
+                        for (final block in blocks)
+                          block.data()['author'] as String,
+                      });
+                    },
+                  ),
           ),
           if (_busy) const LinearProgressIndicator(),
-          _input(),
+          if (widget.messageId == null) _input(),
         ],
       ),
     );
   }
+
+  Widget _messageList(Set<String> blocked) =>
+      StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: _messages,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return const Center(
+                child: Text('Impossible de charger la discussion.'));
+          }
+          if (!snapshot.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final allMessages = snapshot.data!.docs;
+          final messages = allMessages
+              .where(
+                (message) => !blocked.contains(message.data()['authorId']),
+              )
+              .toList();
+          final canLoadMore =
+              widget.messageId == null && allMessages.length == _limit;
+          if (messages.isEmpty && !canLoadMore) {
+            return Center(
+                child: Text(widget.messageId != null
+                    ? 'Ce message a été supprimé ou est indisponible.'
+                    : allMessages.isEmpty
+                        ? 'Commencez la discussion.'
+                        : 'Aucun message visible.'));
+          }
+          return ListView.builder(
+            controller: _scroll,
+            reverse: true,
+            padding: const EdgeInsets.all(12),
+            itemCount: messages.length + (canLoadMore ? 1 : 0),
+            itemBuilder: (context, index) {
+              if (index == messages.length) {
+                return TextButton(
+                  onPressed: () => setState(() {
+                    _limit += _pageSize;
+                    _messages = widget.room.messages(_limit);
+                  }),
+                  child: const Text('Afficher les messages précédents'),
+                );
+              }
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: _bubble(messages[index]),
+              );
+            },
+          );
+        },
+      );
 }

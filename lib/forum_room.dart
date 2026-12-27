@@ -18,8 +18,44 @@ class ForumRoom {
           .doc(id)
           .collection('messages');
 
-  Stream<QuerySnapshot<Map<String, dynamic>>> messages(int limit) =>
-      _messages.orderBy('createdAt', descending: true).limit(limit).snapshots();
+  Stream<QuerySnapshot<Map<String, dynamic>>> messages(
+    int limit, {
+    String? messageId,
+  }) =>
+      messageId == null
+          ? _messages
+              .orderBy('createdAt', descending: true)
+              .limit(limit)
+              .snapshots()
+          : _messages
+              .where(FieldPath.documentId, isEqualTo: messageId)
+              .snapshots();
+
+  static CollectionReference<Map<String, dynamic>> get reports =>
+      FirebaseFirestore.instance.collection('forumReports');
+
+  static CollectionReference<Map<String, dynamic>> get _blocks =>
+      FirebaseFirestore.instance.collection('forumBlocks');
+
+  static Stream<QuerySnapshot<Map<String, dynamic>>> blockedUsers(User user) =>
+      _blocks.where('owner', isEqualTo: user.uid).snapshots();
+
+  Future<void> block(String author, String name) => _blocks
+      .doc('${user.uid}_$author')
+      .set({'owner': user.uid, 'author': author, 'name': name});
+
+  Future<void> report(
+    QueryDocumentSnapshot<Map<String, dynamic>> message,
+    String reason,
+  ) =>
+      reports.doc('${message.id}_${user.uid}').set({
+        'room': id,
+        'messageId': message.id,
+        'authorId': message.data()['authorId'],
+        'reporterId': user.uid,
+        'reason': reason,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
 
   Future<Uint8List> readVoice(String message, int chunkCount) async {
     if (chunkCount < 1 || chunkCount > 6) {

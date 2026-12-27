@@ -2,7 +2,8 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() {
-      return request.auth != null;
+      return request.auth != null
+        && !exists(/databases/$(database)/documents/accountDeletions/$(request.auth.uid));
     }
 
     function isAdmin() {
@@ -103,6 +104,41 @@ service cloud.firestore {
       return room in ['general', 'theologie_aqida', 'histoires_prophetes',
         'sirah_nabawiyyah', 'tafsir', 'fiqh_maliki', 'ulum_hadith',
         'langue_arabe', 'al_akhdari'];
+    }
+
+    match /accountDeletions/{uid} {
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['requestedAt'])
+        && request.resource.data.requestedAt == request.time;
+      allow get: if request.auth != null && request.auth.uid == uid;
+    }
+
+    match /forumBlocks/{blockId} {
+      allow read, delete: if signedIn() && resource.data.owner == request.auth.uid;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['owner', 'author', 'name'])
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.author is string
+        && request.resource.data.author != request.auth.uid
+        && blockId == request.auth.uid + '_' + request.resource.data.author
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80;
+    }
+
+    match /forumReports/{reportId} {
+      allow read, delete: if isAdmin();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly([
+          'room', 'messageId', 'reporterId', 'authorId', 'reason', 'createdAt'
+        ])
+        && request.resource.data.reporterId == request.auth.uid
+        && forumRoom(request.resource.data.room)
+        && request.resource.data.messageId is string
+        && reportId == request.resource.data.messageId + '_' + request.auth.uid
+        && request.resource.data.authorId != request.auth.uid
+        && request.resource.data.authorId == get(/databases/$(database)/documents/forum/$(request.resource.data.room)/messages/$(request.resource.data.messageId)).data.authorId
+        && request.resource.data.reason in ['Abus ou harcèlement', 'Contenu inapproprié', 'Autre']
+        && request.resource.data.createdAt == request.time;
     }
 
     match /forum/{room}/messages/{messageId} {
