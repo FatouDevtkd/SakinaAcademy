@@ -45,7 +45,7 @@ void main() {
     expect(find.text('Épisode 13 : Synthèse et révision'), findsOneWidget);
   });
 
-  testWidgets('Al Akhdari unlocks the next episode after the quiz',
+  testWidgets('Al Akhdari unlocks the next episode after reading alone',
       (tester) async {
     SharedPreferences.setMockInitialValues({
       'episode-progress.guest.al_akhdari.assets/audios_clean/Al akhdari Intro.m4a':
@@ -56,9 +56,9 @@ void main() {
 
     final nextEpisode = find.widgetWithText(
         ListTile, 'Épisode 2 : Les actes de purification (I)');
-    expect(tester.widget<ListTile>(nextEpisode).onTap, isNull);
+    expect(tester.widget<ListTile>(nextEpisode).onTap, isNotNull);
 
-    await tester.tap(find.text('Faire le quiz'));
+    await tester.tap(find.text('Faire le quiz').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('La purification et la prière'));
     await tester.pump();

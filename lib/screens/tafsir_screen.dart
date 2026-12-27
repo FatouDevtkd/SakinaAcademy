@@ -212,10 +212,10 @@ class _SurahEpisodesState extends State<_SurahEpisodes> {
             final tiles = <Widget>[];
             for (final episode in episodes) {
               final completed = progress.data!.contains(
-                PublishedCourseScreen.tafsirProgressKey(
+                PublishedCourseScreen.readingProgressKey(
                   widget.userId,
                   episode.id,
-                  episode.data()['contentRevision'],
+                  episode.data()['contentRevision'] as String?,
                 ),
               );
               tiles.add(_episodeTile(episode,
@@ -246,8 +246,7 @@ class _SurahEpisodesState extends State<_SurahEpisodes> {
       title: Text('${data['tafsirPosition']}. ${data['title']}'),
       subtitle: unlocked
           ? null
-          : const Text(
-              'Validez la lecture et le quiz des épisodes précédents.'),
+          : const Text('Validez la lecture des épisodes précédents.'),
       trailing: unlocked ? const Icon(Icons.chevron_right) : null,
       onTap: unlocked ? () => _open(episode) : null,
     );

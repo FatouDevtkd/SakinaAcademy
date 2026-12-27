@@ -600,6 +600,12 @@ class PublishedCourseScreen extends StatefulWidget {
 
   const PublishedCourseScreen({super.key, required this.course});
 
+  static String readingProgressKey(
+      String user, String courseId, String? revision) {
+    final baseKey = 'published-course-reading.$user.$courseId';
+    return revision == null ? baseKey : '$baseKey.$revision';
+  }
+
   static String tafsirProgressKey(
           String user, String courseId, Object? revision) =>
       'tafsir-episode-completed.$user.$courseId.${revision ?? ''}';
@@ -621,8 +627,8 @@ class _PublishedCourseScreenState extends State<PublishedCourseScreen> {
     super.initState();
     _userId = FirebaseAuth.instance.currentUser?.uid ?? 'guest';
     final revision = widget.course.data()['contentRevision'] as String?;
-    final baseKey = 'published-course-reading.$_userId.${widget.course.id}';
-    _key = revision == null ? baseKey : '$baseKey.$revision';
+    _key = PublishedCourseScreen.readingProgressKey(
+        _userId, widget.course.id, revision);
     _progressEpisodeId =
         revision == null ? widget.course.id : '${widget.course.id}.$revision';
     _reading = _preferences.getBool(_key);

@@ -201,7 +201,7 @@ class _EpisodeCourseScreenState extends State<EpisodeCourseScreen> {
 
   Widget _episodeCard(int index, List<int> progress) {
     final episode = _episodes[index];
-    final locked = progress.take(index).any((status) => status < 2);
+    final locked = progress.take(index).any((status) => status < 1);
     final isText = episode['type'] == 'text';
     final unavailable =
         !isText && Uri.tryParse(episode['url']!)?.host == 'example.com';
@@ -225,7 +225,7 @@ class _EpisodeCourseScreenState extends State<EpisodeCourseScreen> {
             title: Text(episode['title']!),
             subtitle: Text(
               locked
-                  ? 'Validez la lecture et le quiz précédents.'
+                  ? 'Validez la lecture des épisodes précédents.'
                   : unavailable
                       ? 'Média à venir'
                       : status == 2
